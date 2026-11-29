@@ -6,6 +6,7 @@ Goal: TEAR (`te_tear_Lfull`, seed 0, full 35-attribute schema) on the Step-1a de
 ## Demonstrations and leakage
 - TEAR picks `shots` (8 for Conversation) demonstrations per text from the labeled pool `data/conversation/pool.jsonl` (300 texts, train + val), ranked by header preview, value preview and SFR embedding cosine (`tear_reproduction/retrieval.py`, `pipeline.extract`).
 - Both sets are pool texts, so in the normal run a text would retrieve itself (cosine 1.0) with its gold table. Datasets `conversation_dev50` and `conversation_dev50b` (`eval/reproduce.py`, `HELD_OUT`) remove their 50 ids from the pool (250 left) and read their texts from `data/conversation_dev50.jsonl` / `data/conversation_dev50b.jsonl`. Nothing else changes (`conversation` is untouched).
+- wf_v5.2 (2026-11-29): both datasets also remove the other Step-1a eval sets (dev50, dev50b and dev50c = 50 of pool[100:300], seed 0; `eval/reproduce.py` `eval_pool_ids`), so 150 pool texts are left as demonstrations and definitions. Planned baseline: level 3 + attribute recommendation, not level full.
 - Not removed: the BART surrogate (`surrogate_conversation_cont2`) was trained on the pool, so its previews saw these dialogues in training and are better than on unseen texts. Retraining without the ids is not done here. Report TEAR on dev50 and dev50b with this caveat.
 
 ## Steps

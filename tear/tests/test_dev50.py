@@ -59,6 +59,27 @@ class Dev50Tests(unittest.TestCase):
                 self.assertEqual(len(normal.pool), 3)
                 self.assertEqual([r["id"] for r in R._tests("conversation_dev50", None)], ["A1", "B2"])
 
+    def test_held_out_pool_drops_all_eval_sets(self):
+        """wf_v5.2: a held-out run keeps dev50, dev50b and dev50c out of the 300-text pool (150 left); plain conversation keeps all."""
+        pool = [{"id": f"D{i}", "text": f"t{i}", "table": {"headers": [], "rows": []}} for i in range(300)]
+        ev = R.eval_pool_ids(pool)
+        first = {f"D{i}" for i in range(100)}
+        self.assertEqual(len(ev), 150)
+        self.assertTrue(first <= ev)
+        self.assertTrue(all(100 <= int(i[1:]) < 300 for i in ev - first))
+        self.assertEqual(R.eval_pool_ids(pool[:3]), set())
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "pool.jsonl").write_text("".join(json.dumps(r) + "\n" for r in pool), encoding="utf-8")
+            test = root / "dev.jsonl"
+            test.write_text("".join(json.dumps(r) + "\n" for r in pool[:50]), encoding="utf-8")
+            with patch.dict(R.DATA, {"conversation_dev50": ("Conversation", root), "conversation": ("Conversation", root)}), \
+                    patch.dict(R.HELD_OUT, {"conversation_dev50": {"test": test, "previews": root / "p.jsonl"}}):
+                held = R._pool("conversation_dev50")
+                self.assertEqual(len(held), 150)
+                self.assertFalse({r["id"] for r in held} & ev)
+                self.assertEqual(len(R._pool("conversation")), 300)
+
     def test_read_ids_start_gives_dev50b(self):
         with tempfile.TemporaryDirectory() as tmp:
             p = Path(tmp) / "ids.txt"

@@ -15,6 +15,7 @@ step appends to results/<dataset>/... and skips texts already done, so runs resu
 
 import argparse
 import json
+import random
 import statistics
 import time
 from pathlib import Path
@@ -38,6 +39,11 @@ DATA = {
 # file and previews, and the pool without their ids. Results go to results/conversation_dev50/. dev50b (wf_v4.1) the same.
 HELD_OUT = {k: {"test": ROOT / f"data/conversation_{k[13:]}.jsonl", "previews": ROOT / f"data/conversation/previews_{k[13:]}.jsonl"}
             for k in ("conversation_dev50", "conversation_dev50b")}
+# wf_v5.2 D4: a held-out run also keeps every other Step-1a eval set out of the pool (demonstrations and definitions), not only its own
+# 50 texts: dev50 = pool[0:50], dev50b = pool[50:100], dev50c = 50 of pool[100:300] drawn with seed 0 (step1a/s1a/split.py dev50c;
+# pool.jsonl is in the same order as step1a's ids). 150 texts are left as demonstrations. The plain `conversation` run is unchanged.
+POOL_N, EVAL_FIRST = 300, 100
+DEV50C_POOL, DEV50C_N, DEV50C_SEED = slice(100, 300), 50, 0
 RESULTS = ROOT / "results"
 
 # Paper Table 2, Llama-3-8B-Instruct: (RAG, TEAR) per (dataset, metric, sim).
@@ -105,12 +111,27 @@ def _previews(key: str) -> Dict[str, str]:
     return {r["id"]: r["sequence"] for r in _read(path)}
 
 
+def eval_pool_ids(pool: List[Dict[str, Any]]) -> set:
+    """Ids of dev50 + dev50b + dev50c in the Conversation pool (see EVAL_FIRST). A pool that is not the 300-text Conversation pool (unit
+    test pools) has none."""
+    if len(pool) != POOL_N:
+        return set()
+    idx = list(range(EVAL_FIRST)) + random.Random(DEV50C_SEED).sample(range(POOL_N)[DEV50C_POOL], DEV50C_N)
+    return {pool[i]["id"] for i in idx}
+
+
+def _pool(key: str) -> List[Dict[str, Any]]:
+    """The labeled pool of a dataset; for a held-out run without its own texts and without the Step-1a eval sets."""
+    pool = load_jsonl(str(DATA[key][1] / "pool.jsonl"))
+    if key in HELD_OUT:  # held-out texts and the other eval sets never serve as demonstrations or definitions
+        held = {r["id"] for r in _tests(key, None)} | eval_pool_ids(pool)
+        pool = [r for r in pool if r["id"] not in held]
+    return pool
+
+
 def _pipeline(args, key, level, retrieval, seed, schema=None) -> TearPipeline:
     dataset = DATA[key][0]
-    pool = load_jsonl(str(DATA[key][1] / "pool.jsonl"))
-    if key in HELD_OUT:  # held-out texts never serve as demonstrations
-        held = {r["id"] for r in _tests(key, None)}
-        pool = [r for r in pool if r["id"] not in held]
+    pool = _pool(key)
     return TearPipeline(_client(args, seed), pool, dataset, schema or _schema(key, level),
                         shots=config(dataset)["shots"], retrieval=retrieval,
                         embedder=_embedder(args, key), max_attempts=args.max_attempts)
@@ -210,7 +231,7 @@ def cmd_integrate(args):
     contexts = _proposals(key, level, seed)
     scores = json.loads((RESULTS / key / f"coh_L{level}_s{seed}.json").read_text(encoding="utf-8"))["scores"]
     schema = _schema(key, level)
-    pool = load_jsonl(str(DATA[key][1] / "pool.jsonl"))
+    pool = _pool(key)
     # Known attributes in a judged set get a definition from their pool values (A.4 context).
     for attribute in schema:
         rows = [r for r in pool if attribute in r["table"]["headers"]][:3]

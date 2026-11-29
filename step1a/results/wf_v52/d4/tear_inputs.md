@@ -29,9 +29,9 @@ Sources: `tear/colab/DEV50_RUN.md`, `tear/eval/reproduce.py` (`HELD_OUT`, `_pipe
 - A text never sees its own gold table. But the gold tables of our other two sets can be shown as examples. For dev50c (the final
   check), this means TEAR would have seen dev50c gold during the dev50 / dev50b runs only if we read those outputs as tuning data. We
   don't tune on TEAR, so dev50c stays clean for us. TEAR's dev50c run itself still needs its own hold-out.
-- **Fix (proposed, not done):** remove all 150 ids of dev50 + dev50b + dev50c from the demonstration pool for every run (150 texts
-  left; still 18× the 8 shots). This is a small change in `HELD_OUT` / `_pipeline`. The TEAR repo rule is "don't change method code
-  without asking", so it waits for your OK.
+- **Fix (done 2026-11-29, `tear/eval/reproduce.py` `eval_pool_ids` + `_pool`, test `tests/test_dev50.py`):** remove all 150 ids of dev50 + dev50b + dev50c from the demonstration pool for every run (150 texts
+  left; still 18× the 8 shots). Applied to the demonstrations (`_pipeline`) and the definitions of known attributes (`cmd_integrate`).
+  The real ids match step1a split dev50 + dev50b + dev50c (ids only); the plain `conversation` run is unchanged.
 - Not fixable cheaply: the BART preview model (`surrogate_conversation_cont2`) was trained on the whole pool, so it saw all three sets.
   Keep this as a caveat (as in v3.6).
 - dev50c gold was not read. Only its id count was loaded (50), to confirm it lies in pool[100:300].

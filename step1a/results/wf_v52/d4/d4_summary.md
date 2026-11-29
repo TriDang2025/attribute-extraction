@@ -44,4 +44,4 @@
 ## Decisions
 1. TEAR level for the baseline: **decided 2026-11-29: level 3 + recommendation (ARW)** (~218 calls, ~797K tokens in, ~170 min L4 for
    both sets, estimate). TEAR's found list = the 18 given attributes it fills + the hidden ones its recommendation adds.
-2. Open: OK to change `tear/eval/reproduce.py` so all 150 eval ids are held out of the demonstration pool?
+2. **Done 2026-11-29 (approved):** change `tear/eval/reproduce.py` so all 150 eval ids are held out of the demonstration pool?
