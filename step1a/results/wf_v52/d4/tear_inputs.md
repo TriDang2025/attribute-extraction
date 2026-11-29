@@ -20,6 +20,8 @@ Sources: `tear/colab/DEV50_RUN.md`, `tear/eval/reproduce.py` (`HELD_OUT`, `_pipe
 - Held out today: dataset `conversation_dev50` removes only the 50 dev50 ids (250 left), and `conversation_dev50b` only the dev50b ids.
 
 ## Leakage check
+Before the fix below:
+
 | run | text itself in the pool? | other eval sets in the pool? |
 |---|---|---|
 | dev50 | no (held out) | **yes: dev50b (50) and dev50c (50) can be demonstrations, with their gold tables** |
@@ -34,4 +36,5 @@ Sources: `tear/colab/DEV50_RUN.md`, `tear/eval/reproduce.py` (`HELD_OUT`, `_pipe
   The real ids match step1a split dev50 + dev50b + dev50c (ids only); the plain `conversation` run is unchanged.
 - Not fixable cheaply: the BART preview model (`surrogate_conversation_cont2`) was trained on the whole pool, so it saw all three sets.
   Keep this as a caveat (as in v3.6).
-- dev50c gold was not read. Only its id count was loaded (50), to confirm it lies in pool[100:300].
+- dev50c gold was not read. Its dialogues were loaded twice, only to compare ids (count 50, and equality with the hold-out ids); no
+  text or id was printed.
