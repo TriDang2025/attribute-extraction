@@ -41,6 +41,7 @@
 `human_check_tear_<set>_<rule>.csv` + key, `old_run_check.txt`, `tear_inputs.md` (D4.1), `tear_gpu_estimate.md` (D4.5).
 `fake_<set>.jsonl` (gold tables) is not in git: rebuild it with the script.
 
-## Decisions needed
-1. TEAR level for the baseline: full (cheap, ~14 min L4, but the schema is given) or level 3 + recommendation (fair, ~170 min L4)?
-2. OK to change `tear/eval/reproduce.py` so all 150 eval ids are held out of the demonstration pool?
+## Decisions
+1. TEAR level for the baseline: **decided 2026-11-29: level 3 + recommendation (ARW)** (~218 calls, ~797K tokens in, ~170 min L4 for
+   both sets, estimate). TEAR's found list = the 18 given attributes it fills + the hidden ones its recommendation adds.
+2. Open: OK to change `tear/eval/reproduce.py` so all 150 eval ids are held out of the demonstration pool?
