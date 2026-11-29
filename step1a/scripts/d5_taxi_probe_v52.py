@@ -1,6 +1,8 @@
 """wf_v5.2 D5: does a different Step 1a entity segmentation give the gold taxi mentions their own entity? LOOK ONLY, CPU only, nothing adopted.
 
-python scripts/d5_taxi_probe_v52.py [--out results/wf_v52/d5]
+python scripts/d5_taxi_probe_v52.py [--out results/wf_v53/e4] [--variants base,var_a,var_b,var_c]
+  Re-runnable (wf_v5.3 E4): a variant whose <name>.csv and <name>_ent.csv exist is read back, not recomputed; variants.csv is written once
+  all four exist. Each variant prints its run time.
   -> <out>/base.csv, var_a.csv, var_b.csv, var_c.csv (one row per predicted segment-entity), <out>/variants.csv (one row per variant)
 An entity here = a k-means cluster (k=5, seed 42) of the segment vectors (s1a/mentions._spans); a mention takes the cluster of the segment that
 holds its start char. Only the segmentation changes: the mentions are those of results/graph_v22_dev50/spans/mentions.csv, GT = ent_L2 of
@@ -11,6 +13,7 @@ The encoder cache is not saved (nothing is written outside --out).
 """
 import argparse
 import sys
+import time
 from collections import Counter
 from pathlib import Path
 from types import SimpleNamespace
@@ -78,23 +81,44 @@ def summary(variant, setting, df):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--out", type=Path, default=ROOT / "results" / "wf_v52" / "d5")
+    ap.add_argument("--out", type=Path, default=ROOT / "results" / "wf_v53" / "e4")
+    ap.add_argument("--variants", default=",".join(VARIANTS), help="comma list of " + ", ".join(VARIANTS))
     args = ap.parse_args()
     args.out.mkdir(parents=True, exist_ok=True)
-    docs, _, _ = build_units(50)
-    docs = {d: v for d, v in docs.items() if d in U.load_tables(PI.paths.TEAR_DATA, list(docs))}
-    m, enc = load_mentions(), encoder()
-    summ, base_ent = [], None
-    for name, setting in VARIANTS.items():
-        segs, ent, clab, piece = entities_of(m, docs, enc, setting)
-        if name == "base":
-            if ent != [e if e else "" for e in m["entity"]]:
-                raise SystemExit("base k-means labels differ from mentions.csv entity")
-            base_ent = ent
-        df = entity_rows(name, setting, m, ent, segs, clab, piece)
+    chosen = [v.strip() for v in args.variants.split(",") if v.strip()]
+    if not set(chosen) <= set(VARIANTS):
+        raise SystemExit(f"unknown variants {sorted(set(chosen) - set(VARIANTS))}")
+    m = load_mentions()
+    docs = enc = None
+    for name in chosen:
+        if (args.out / f"{name}.csv").exists() and (args.out / f"{name}_ent.csv").exists():
+            print(f"{name}: done before, skipped", flush=True)
+            continue
+        if enc is None:
+            t0 = time.time()
+            docs, _, _ = build_units(50)
+            docs = {d: v for d, v in docs.items() if d in U.load_tables(PI.paths.TEAR_DATA, list(docs))}
+            enc = encoder()
+            print(f"setup {time.time() - t0:.0f}s", flush=True)
+        t0 = time.time()
+        segs, ent, clab, piece = entities_of(m, docs, enc, VARIANTS[name])
+        if name == "base" and ent != [e if e else "" for e in m["entity"]]:
+            raise SystemExit("base k-means labels differ from mentions.csv entity")
+        df = entity_rows(name, VARIANTS[name], m, ent, segs, clab, piece).assign(n_segments_total=len(segs))
         df.to_csv(args.out / f"{name}.csv", index=False, encoding="utf-8", lineterminator="\n")
-        summ.append((df, ent, name, setting, len(segs)))
-        print(f"{name} {setting}: {len(segs)} segments\n{df.drop(columns='setting').to_string(index=False)}\n", flush=True)
+        pd.DataFrame({"mention_id": m["mention_id"], "entity": ent}).to_csv(args.out / f"{name}_ent.csv", index=False, encoding="utf-8",
+                                                                         lineterminator="\n")
+        print(f"{name} {VARIANTS[name]}: {len(segs)} segments, {time.time() - t0:.0f}s\n"
+              f"{df.drop(columns='setting').to_string(index=False)}\n", flush=True)
+    if not all((args.out / f"{n}_ent.csv").exists() for n in VARIANTS):
+        print("variants.csv waits for all four variants")
+        return
+    summ = []
+    for name, setting in VARIANTS.items():
+        df = pd.read_csv(args.out / f"{name}.csv", keep_default_na=False)
+        ent = pd.read_csv(args.out / f"{name}_ent.csv", dtype=str, keep_default_na=False)["entity"].tolist()
+        summ.append((df, ent, name, setting, int(df["n_segments_total"].iloc[0])))
+    base_ent = summ[0][1]
     base_df = summ[0][0]
     bmaj = dict(zip(base_df["entity"], base_df["majority_gt"]))
     rows = []
