@@ -37,6 +37,8 @@ from . import step4_gt as G
 from . import step4_inputs as I
 from . import step4_merge_v49 as MG
 from . import step4_neutral_v48 as NT
+from . import step4_p1batch_v54 as P1B
+from . import step4_paircap_v54 as PC
 from . import step4_p2batch_v46 as P2B
 from . import step4_reask_v49 as RA
 from . import step4_reask_v50 as RA2
@@ -55,7 +57,7 @@ SETS, SEEDS = V.SETS, V.SEEDS
 STEP3_DIRS = {"a_llama43": V.A_LLAMA43_DIR, "a_llama44": ROOT / "results" / "wf_v44" / "t4" / "a_llama44"}   # the dirs of <set>/a.columns.json
 OUT_T6 = ROOT / "results" / "wf_v44" / "t6"
 FORMATS = ("s44_p1", "s44_p2", "s44_pair", "s44_key")
-MAX_TOKENS = {**V.MAX_TOKENS, "s44_p1": 200, "s44_p2": 1500, "s44_pair": 100, "s44_key": 400}
+MAX_TOKENS = {**V.MAX_TOKENS, "s44_p1": 200, "s44_p2": 1500, "s44_pair": 100, "s44_key": 400, P1B.PICK_FORMAT: P1B.PICK_MAX_TOKENS}
 NV.PLAIN_FORMATS = tuple(dict.fromkeys(NV.PLAIN_FORMATS + FORMATS))
 KEEP, MOVE, OTHER, NONE, REST = "keep", "move to ", "other", "none", "rest"
 REST_REASON = "kept in the rest column of"
@@ -74,14 +76,16 @@ def load_config(path=CONFIG):
     return {"switches": dict(cfg["switches"]), "thresholds": dict(cfg["thresholds"])}
 
 
-def with_switches(cfg, off=(), p2_batch=None, neutral_ids=None, merge_same_entity=None, p2_reask=None, p2_reask2=None, **kw):
+def with_switches(cfg, off=(), p2_batch=None, neutral_ids=None, merge_same_entity=None, p2_reask=None, p2_reask2=None, p1_batch=None, pair_cols=None, **kw):
     """Copy of cfg with the switches in `off` set to False and the keyword switches set (e.g. all_off = with_switches(cfg, off=SWITCHES)).
     p2_batch (wf_v4.6, not one of SWITCHES): pass 2 in batches of that many columns (step4_p2batch_v46); None keeps the value of cfg, 0 or none = off.
     neutral_ids (wf_v4.8, not one of SWITCHES): pass 2 with neutral table ids (step4_neutral_v48); None keeps the value of cfg.
     merge_same_entity (wf_v4.9, B+M): after the assembly, tables of the same Step 1a entity are joined (step4_merge_v49); p2_reask (wf_v4.9, A+R): a pass-2
     batch that sends half of an entity's columns to unused is asked once more (step4_reask_v49; needs p2_batch); p2_reask2 (wf_v5.0, A+R+M): a
-    second round for a batch whose r1 answer still drops an entity (step4_reask_v50; needs p2_reask); None keeps the value of cfg.
-    The keys "p2_batch" / "neutral_ids" / "merge_same_entity" / "p2_reask" / "p2_reask2" are in the result only when on."""
+    second round for a batch whose r1 answer still drops an entity (step4_reask_v50; needs p2_reask); p1_batch (wf_v5.4 F3): pass 1 in batches of
+    that many columns + one pick call (step4_p1batch_v54; plain pass 1 only, not with entity_hint); pair_cols (wf_v5.4 F3b): pair prompts show at
+    most that many columns per table (step4_paircap_v54); None keeps the value of cfg.
+    The keys "p1_batch" / "pair_cols" / "p2_batch" / "neutral_ids" / "merge_same_entity" / "p2_reask" / "p2_reask2" are in the result only when on."""
     sw = {**cfg["switches"], **kw, **{k: False for k in off}}
     unknown = set(sw) - set(SWITCHES)
     if unknown:
@@ -95,6 +99,14 @@ def with_switches(cfg, off=(), p2_batch=None, neutral_ids=None, merge_same_entit
     for key, v in (("merge_same_entity", merge_same_entity), ("p2_reask", p2_reask), ("p2_reask2", p2_reask2)):
         if cfg.get(key) if v is None else v:
             out[key] = True
+    n1 = P1B.check(cfg.get("p1_batch") if p1_batch is None else p1_batch)
+    if n1:
+        if sw["entity_hint"]:
+            raise ValueError("p1_batch works with the plain pass 1 only (entity_hint off)")
+        out["p1_batch"] = n1
+    nc = PC.check(cfg.get("pair_cols") if pair_cols is None else pair_cols)
+    if nc:
+        out["pair_cols"] = nc
     if out.get("p2_reask") and not out.get("p2_batch"):
         raise ValueError("p2_reask needs p2_batch")
     if out.get("p2_reask2") and not out.get("p2_reask"):
@@ -509,7 +521,7 @@ def replay(out, chain, upto, root=ROOT):
         if sw["entity_hint"] and extra_cap(cols) == 0:
             st["p1_names"] = entity_tables(cols)
         else:
-            parsed, why = V._answer(out, f"{cid}_p1")
+            parsed, why = P1B.answer(out, chain, cols, log, cid)
             if why:
                 return st, f"p1: {why}", log
             st["p1_names"] = p1_extras(parsed, cols, log, cid) if sw["entity_hint"] else V.p1_names(parsed, log, cid)
@@ -609,6 +621,27 @@ def build_reask_stage(out, chains, root=ROOT, round_=1):
     return jobs.jobs
 
 
+def build_pick_stage(out, chains, root=ROOT):
+    """wf_v5.4 F3: the pick jobs "<chain>_p1_pick" of the chains that run pass 1 in batches, after the batches are answered (run() calls it after
+    stage 1). Writes <out>/manifests/<input>_stage1_pick.json; returns the job dicts."""
+    out = Path(out)
+    jobs = B.Jobs(out, 1)
+    for ch in chains:
+        if ch["kind"] == "vote":
+            continue
+        cols = B.chain_columns(ch, root)
+        if not P1B.batched(ch, cols):
+            continue
+        cands, why = P1B.join(out, ch, cols, where=ch["id"])
+        if why:
+            continue
+        text, schema = P1B.build_pick(cands, len(P1B.split(cols, ch["p1_batch"])))
+        _emit(jobs, P1B.pick_name(ch["id"]), P1B.PICK_FORMAT, text, schema, ch, 1, n_candidates=len(cands))
+    inp = chains[0]["input"] if chains else "none"
+    B.write_json(out / "manifests" / f"{inp}_stage1_pick.json", {"stage": "1_pick", "jobs": jobs.jobs})
+    return jobs.jobs
+
+
 def build_stage(out, k, chains, root=ROOT):
     """Prompts of stage k (1 p1, 2 p2, 3 pairs, 4 keys) of `chains` from the earlier responses; the vote chain has stages 3 and 4 only. Writes
     <out>/manifests/<input>_stage<k>.json and chain_status_stage<k>_<input>.json; returns the job dicts."""
@@ -625,6 +658,10 @@ def build_stage(out, k, chains, root=ROOT):
         if k == 1:
             if sw["entity_hint"] and extra_cap(st["cols"]) == 0:
                 continue
+            if P1B.batched(ch, st["cols"]):
+                for name, text, schema, fmt, bc in P1B.prompts(st["cols"], cid, ch["p1_batch"]):
+                    _emit(jobs, name, fmt, text, schema, ch, k, n_columns=len(bc))
+                continue
             text, schema, fmt = build_p1(st["cols"], sw)
             _emit(jobs, f"{cid}_p1", fmt, text, schema, ch, k, n_columns=len(st["cols"]))
         elif k == 2:
@@ -639,7 +676,8 @@ def build_stage(out, k, chains, root=ROOT):
         elif k == 3:
             for i, j, ev in link_pairs(st, sw, th):
                 x, y = st["names"][i], st["names"][j]
-                text, schema, fmt = build_pair(x, y, V.table_cols(st, x), V.table_cols(st, y), sw, ev)
+                text, schema, fmt = PC.build(lambda a, b, ca, cb: build_pair(a, b, ca, cb, sw, ev), x, y, V.table_cols(st, x),
+                                             V.table_cols(st, y), ch.get("pair_cols"))
                 _emit(jobs, f"{cid}_r{i}_{j}", fmt, text, schema, ch, k, pair=[x, y])
         elif k == 4:
             for i, n in enumerate(st["names"]):
@@ -712,7 +750,7 @@ def make_chains(out, inputs=INPUTS, sets=SETS, seeds=SEEDS, cfg=None, step3_dirs
                     write_score_map(out, inp, s, ids)
             seed_chains = [{"id": B.chain_id(inp, s, d), "kind": "main", "input": inp, "set": s, "seed": d, "exclude": [], "prompt_version": "v44",
                             "columns_file": _rel(p, root), "switches": dict(sw), "thresholds": dict(th), "values_file": vf} for d in seeds]
-            for key in ("p2_batch", "neutral_ids", "merge_same_entity", "p2_reask", "p2_reask2"):
+            for key in ("p1_batch", "pair_cols", "p2_batch", "neutral_ids", "merge_same_entity", "p2_reask", "p2_reask2"):
                 if cfg.get(key):
                     for c in seed_chains:
                         c[key] = cfg[key]
@@ -763,7 +801,7 @@ def run(out, backend, inputs=INPUTS, sets=SETS, seeds=SEEDS, cfg=None, step3_dir
         chains = [c for c in B.read_json(out / "chains.json") if c["input"] not in inputs] + chains
     B.write_json(out / "chains.json", chains)
     info = {"chains": len(chains), "switches": cfg["switches"], "thresholds": cfg["thresholds"], "inputs": {}}
-    for key in ("p2_batch", "neutral_ids", "merge_same_entity", "p2_reask", "p2_reask2"):
+    for key in ("p1_batch", "pair_cols", "p2_batch", "neutral_ids", "merge_same_entity", "p2_reask", "p2_reask2"):
         if cfg.get(key):
             info[key] = cfg[key]
     for inp in inputs:
@@ -776,6 +814,10 @@ def run(out, backend, inputs=INPUTS, sets=SETS, seeds=SEEDS, cfg=None, step3_dir
             jobs = build_stage(out, k, cs, root)
             info["inputs"][inp][f"stage{k}"] = backend.run(out, jobs) if jobs else {"jobs": 0, "run": 0, "parse_errors": 0}
             log(f"{inp} stage {k}: {len(jobs)} jobs")
+            if k == 1 and any(c.get("p1_batch") for c in cs):
+                jobs = build_pick_stage(out, cs, root)
+                info["inputs"][inp]["stage1_pick"] = backend.run(out, jobs) if jobs else {"jobs": 0, "run": 0, "parse_errors": 0}
+                log(f"{inp} stage 1 pick: {len(jobs)} jobs")
             if k == 2 and any(c.get("p2_reask") for c in cs):
                 jobs = build_reask_stage(out, cs, root)
                 info["inputs"][inp]["stage2_reask"] = backend.run(out, jobs) if jobs else {"jobs": 0, "run": 0, "parse_errors": 0}

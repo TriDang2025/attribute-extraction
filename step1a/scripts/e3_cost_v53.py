@@ -78,16 +78,19 @@ def crossover(est):
     return None if d.iloc[0] > 0 else int(est["dialogues"].iloc[0])
 
 
-def figure(est, fig_dir):
+def figure(est, fig_dir, series=None, name="fig_cost_v51",
+           note="v5.1 = Step 3 (R3+R4) + Step 4 (3 seeds) + loop 2, scaled from 50 dialogues; Step 4 failed from ~300 in W4."):
+    """Cost line chart; series = [(label, column of est, colour, line style, label offset)] (default: v5.1 and v4.5), saved as <name>.pdf/.png."""
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
     fig, ax = plt.subplots(figsize=(7.5, 4.2))
     x = est["dialogues"]
     lin = est["tear_how"].str.startswith("linear")
-    series = [("ours v5.1 (estimate)", est["ours_v51_in"], "#2a6fdb", "-", (0, 7)),
-              ("ours v4.5 (measured)", est["ours_v45_in"], "#8aa6d6", "--", (0, -13))]
-    for label, y, c, ls, off in series:
+    series = series or [("ours v5.1 (estimate)", "ours_v51_in", "#2a6fdb", "-", (0, 7)),
+                        ("ours v4.5 (measured)", "ours_v45_in", "#8aa6d6", "--", (0, -13))]
+    for label, col, c, ls, off in series:
+        y = est[col]
         ax.plot(x, y / 1e6, ls, color=c, marker="o", label=label)
         for xi, yi in zip(x, y):
             ax.annotate(f"{yi / 1e6:.2f}M", (xi, yi / 1e6), textcoords="offset points", xytext=off, ha="center", fontsize=7, color=c)
@@ -104,12 +107,11 @@ def figure(est, fig_dir):
     ax.spines[["top", "right"]].set_visible(False)
     ax.legend(frameon=False, fontsize=8)
     ax.set_title("LLM input tokens vs corpus size", fontsize=10)
-    fig.text(0.01, 0.01, "v5.1 = Step 3 (R3+R4) + Step 4 (3 seeds) + loop 2, scaled from 50 dialogues; Step 4 failed from ~300 in W4.",
-             fontsize=6.5, color="#555")
+    fig.text(0.01, 0.01, note, fontsize=6.5, color="#555")
     fig.tight_layout(rect=(0, 0.03, 1, 1))
     fig_dir.mkdir(parents=True, exist_ok=True)
     for ext in ("pdf", "png"):
-        fig.savefig(fig_dir / f"fig_cost_v51.{ext}", dpi=150)
+        fig.savefig(fig_dir / f"{name}.{ext}", dpi=150)
 
 
 def main():

@@ -5,6 +5,7 @@ s44_p1: one extra table "extra" (when the schema allows at least one name), else
 s44_p2: hint form (options "keep", "move to ..", third): every column "keep"; every 5th "move to" the first other table; every 7th the third option.
         plain form (enum of table names + "other"): every column to the first table, every 5th to the last table, every 7th "other";
 s44_pair: the option "none" for a checksum of the pair that is even, else the first link option (both directions occur over pairs);
+s54_pick (wf_v5.4 F3): the first candidate names, up to the cap;
 s44_key: primary key "none" for an even checksum of the first candidate, else that candidate; a key name; every reference "new".
 """
 import json
@@ -20,6 +21,10 @@ def _sum(text):
 class FakeV44(F43.FakeV43):
     def respond(self, job, prompt, schema):
         fmt, props = job["format"], schema.get("properties", {})
+        if fmt == "s54_pick":                  # wf_v5.4 F3 pick call: the first candidates, up to the cap
+            self.n_made += 1
+            t = props["tables"]
+            return json.dumps({"tables": t["items"]["enum"][:t["maxItems"]]})
         if not fmt.startswith("s44_"):
             return super().respond(job, prompt, schema)
         self.n_made += 1
