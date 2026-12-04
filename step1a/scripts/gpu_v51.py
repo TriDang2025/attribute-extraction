@@ -202,22 +202,24 @@ def column_clash(dev, run, final, d, backend, variant, log=print):
     return out, rows, info
 
 
-def rename_stage(backend, enc, root=R5, sets=SETS, max_calls=LIMITS["rename"], log=print):
+def rename_stage(backend, enc, root=R5, sets=SETS, max_calls=LIMITS["rename"], log=print, switches=None):
     """Context split + G4-style rename of the changed columns (R4 snippets) + column clash check, per set -> <root>/rename/<set>/, run folder
-    <root>/rename/run/<set>/. Returns {dev: {"renamed": rows, "clash": rows}}."""
+    <root>/rename/run/<set>/. Returns {dev: {"renamed": rows, "clash": rows}}. switches (wf_v5.5 S4; default SWITCHES = R5): naming_context
+    off = rename without R4 snippets (v5.0 G4), name_clash off = no column clash question."""
+    sw = SWITCHES if switches is None else switches
     res, out = {}, Path(root) / "rename"
     for dev, run in sets.items():
         new = ctx_split(dev, run, enc, root)
         old = Path(root) / dev / "step3" / "scores" / "final_columns.json"
         bk = Guarded(backend, max_calls, f"rename {dev}")
         variant = B.read_json(Path(root) / dev / "step3" / "config_used.json")["names_variant_used"]
-        G50.g4_jobs(dev, run, out, old, new, context=snippet_context(dev), variant=variant)   # frozen v1 schema: no regex pattern
+        G50.g4_jobs(dev, run, out, old, new, context=snippet_context(dev) if sw.get("naming_context") else None, variant=variant)   # frozen v1 schema: no regex pattern
         jobs = B.read_json(out / dev / "manifest_names.json")["jobs"]
         if jobs:
             bk.run(out / dev, jobs)
         renamed = G50.apply_names(dev, run, out, new)
         final = B.read_json(G50.run_dir(dev, out) / "step3" / "scores" / "final_columns.json")[run]
-        final, clash, _info = column_clash(dev, run, final, out / dev, bk, variant, log)
+        final, clash = column_clash(dev, run, final, out / dev, bk, variant, log)[:2] if sw.get("name_clash") else (final, [])
         G50.build_run_dir(dev, run, final, out)
         assert_guided(out / dev)
         res[dev] = {"renamed": renamed, "clash": clash}
