@@ -8,7 +8,6 @@ Every step resumes. Load the model first: lms load llama-3.2-1b-instruct --conte
 --score: scores te_tearstar with d4_tear_v56.py (found L2 of the 5 texts; tiny and meaningless as a number, it only proves the chain).
 """
 import argparse
-import hashlib
 import sys
 from pathlib import Path
 
@@ -19,16 +18,6 @@ import tear_template_v57 as TT  # noqa: E402
 import tear_v56 as T  # noqa: E402
 
 OUT = ROOT / "results" / "wf_v57" / "m3" / "tiny"
-
-
-class FakeScorer:
-    """CoherenceScorer stand-in: score = md5 of the candidate name mapped to (0, 1). Same score() signature."""
-
-    def __init__(self, **kw):
-        pass
-
-    def score(self, dataset, schema, candidates, permutations=10, seed=0):
-        return {c: (int(hashlib.md5(c.encode("utf-8")).hexdigest()[:6], 16) + 1) / 0x1000001 for c in candidates}
 
 
 def main(argv=None):
@@ -45,7 +34,7 @@ def main(argv=None):
     from s1a.openai_v55 import load_tokenizer
     R.HELD_OUT["conversation_dev50"] = {**R.HELD_OUT["conversation_dev50"], "previews": a.previews}
     info = T.chain(R, "dev50", a.endpoint, a.out / "results", n=a.n, client_cls=TT.raw_client_class(load_tokenizer(), cap=a.max_tokens or None),
-                   scorer_cls=FakeScorer, model=a.model)
+                   scorer_cls=T.FakeScorer, model=a.model)
     print(info)
     if a.score:
         import d4_tear_v56 as D

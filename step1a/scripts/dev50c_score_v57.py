@@ -26,6 +26,7 @@ import c3_score_v51 as C3  # noqa: E402
 import final_v56 as F  # noqa: E402
 import gpu_v48 as G48  # noqa: E402
 import loop2_v57 as L57  # noqa: E402
+import m5_hooks_v57 as HK  # noqa: E402
 import mainclaim_v41 as MCS  # noqa: E402
 import mainclaim_v46 as M46  # noqa: E402
 import mainclaim_v49 as M49  # noqa: E402
@@ -88,6 +89,11 @@ def own_files(set_dir, work, dev, emap):
 def registered(set_dir, work, dev=DEV, gold=None):
     """dev50c as a set of the scorer modules (gold from `gold`, default GOLD), restored after: gpu_v48 SETS, GT_LEVELS (aligned to the run's mention
     ids), gold_attrs.txt of the run folder, RUN_OF tables, no frozen handover / W1 files, loop-2 files of the run. set_dir = <ours>/<dev>."""
+    sb = HK.sandbox_name()                             # DEV50C_SANDBOX (laptop test): dev50b gold, never the dev50c gold
+    if sb:
+        HK.check_sandbox(True)
+        gold = gold or HK.sandbox_gold(sb)
+        HK.assert_no_dev50c(*gold.values())
     gold = gold or GOLD
     work = Path(work)
     run_dir = ROOT / "results" / f"graph_v22_{dev}"
@@ -138,7 +144,17 @@ def found_l2(set_dir, work, emap, taxi, dev=DEV):
 
 
 def score_dev50c(root, dev=DEV, gold=None):
-    """The dict of the module doc. Raises FileNotFoundError when the run is not there."""
+    """The dict of the module doc. Raises FileNotFoundError when the run is not there. In the DEV50C_SANDBOX test the run folder is the sandbox's
+    (m5_hooks_v57 junction) and the gold is dev50b's."""
+    sb = HK.sandbox_name()
+    if sb is None:
+        return _score(root, dev, gold)
+    HK.check_sandbox(True)
+    with HK.sandbox_session(root, sb):
+        return _score(root, dev, gold)
+
+
+def _score(root, dev, gold):
     set_dir = Path(root) / "dev50c" / "ours" / dev
     if not (set_dir / "ctxsplit" / "final_columns.json").exists():
         raise FileNotFoundError(f"{set_dir}/ctxsplit/final_columns.json: dev50c has not run")

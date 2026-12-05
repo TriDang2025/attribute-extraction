@@ -15,6 +15,7 @@ jinja adds 56 tokens per prompt, llama-server's own handling is not verifiable o
 Model: Llama-3.1-8B Q8_0 of the lab server (TEAR's own sampling: temperature 0.5, top_p 0.5, seed 0).
 """
 import functools
+import hashlib
 import os
 import sys
 from pathlib import Path
@@ -30,11 +31,25 @@ DEAD_EMBEDDING_URL = "http://127.0.0.1:9"          # never answers: an embedding
 TEAR_SETS = ("dev50", "dev50b", "dev50c")
 
 
-def register_dev50c(R):
-    """reproduce.DATA / HELD_OUT get conversation_dev50c (same pool and embeddings as `conversation`; its own test file and previews)."""
+class FakeScorer:
+    """CoherenceScorer stand-in (laptop tests: tear_tiny_v57, TEAR_FAKE_SCORER): score = md5 of the candidate name mapped to (0, 1). Same score() signature."""
+
+    def __init__(self, **kw):
+        pass
+
+    def score(self, dataset, schema, candidates, permutations=10, seed=0):
+        return {c: (int(hashlib.md5(c.encode("utf-8")).hexdigest()[:6], 16) + 1) / 0x1000001 for c in candidates}
+
+
+def register_dev50c(R, sandbox=None):
+    """reproduce.DATA / HELD_OUT get conversation_dev50c (same pool and embeddings as `conversation`; its own test file and previews).
+    sandbox (DEV50C_SANDBOX, laptop test): the test file and previews of that set (dev50b) stand in under the dev50c name."""
     key = "conversation_dev50c"
     R.DATA[key] = R.DATA["conversation_dev50"]
-    R.HELD_OUT[key] = {"test": R.ROOT / "data/conversation_dev50c.jsonl", "previews": R.ROOT / "data/conversation/previews_dev50c.jsonl"}
+    if sandbox:
+        R.HELD_OUT[key] = dict(R.HELD_OUT[f"conversation_{sandbox}"])
+    else:
+        R.HELD_OUT[key] = {"test": R.ROOT / "data/conversation_dev50c.jsonl", "previews": R.ROOT / "data/conversation/previews_dev50c.jsonl"}
     return key
 
 
@@ -102,20 +117,28 @@ def chain(R, set_name, endpoint, results, n=N, log=print, client_cls=None, score
 
 def run(a, sets, root):
     """final_v56.py tear: the chain for each set (a.endpoints = one endpoint per set run; the first is used). --fake: not available here; the
-    chain is tested with recorded steps (tests/test_final_v56.py) and a tiny model only on a machine that has one."""
+    chain is tested with recorded steps (tests/test_final_v56.py) and a tiny model only on a machine that has one.
+    Laptop test hooks (m5_hooks_v57, refused on a server run): TEAR_FAKE_SCORER=1 (FakeScorer), TEAR_CAP=<n> (answer cap), DEV50C_SANDBOX=dev50b
+    (dev50c = the dev50b texts and previews)."""
     import eval.reproduce as R
     import gpu_v55 as G55
-    register_dev50c(R)
+    import m5_hooks_v57 as HK
+    hooks, sb = HK.tear_hooks(), HK.sandbox_name()
+    register_dev50c(R, sb)
     if a.fake:
         raise SystemExit("tear has no fake model; test with the laptop LM Studio endpoint (--endpoints http://localhost:1234) on a tiny --n or use the unit tests")
     if "dev50c" in sets:
-        import dev50c_v56
-        dev50c_v56.guard(a.fake, a.endpoints)
+        if sb:
+            HK.check_sandbox(bool(a.endpoints))
+        else:
+            import dev50c_v56
+            dev50c_v56.guard(a.fake, a.endpoints)
     from tear_template_v57 import raw_client_class
     from s1a.openai_v55 import load_tokenizer
     endpoint = a.endpoints.split(",")[0]
     n = int(os.environ.get("TEAR_N", N))
-    client_cls = raw_client_class(load_tokenizer())
+    client_cls = raw_client_class(load_tokenizer(), cap=hooks["cap"])
+    scorer_cls = FakeScorer if hooks["fake_scorer"] else None
     for s in sets:
         if s not in TEAR_SETS:
             raise SystemExit(f"tear sets: {TEAR_SETS}")
@@ -126,7 +149,7 @@ def run(a, sets, root):
         if G55.done(folder, "tear"):
             print(f"tear {s}: done before, skipped")
             continue
-        info = chain(R, s, endpoint, Path(root) / "tear" / "results", n=n, client_cls=client_cls, model=a.model)
+        info = chain(R, s, endpoint, Path(root) / "tear" / "results", n=n, client_cls=client_cls, scorer_cls=scorer_cls, model=a.model)
         if n == N:                                        # a TEAR_N tiny run never marks the part done
             G55.mark(folder, "tear", info)
 

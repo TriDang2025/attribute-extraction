@@ -9,7 +9,6 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT), str(ROOT / "scripts")]
 
 import tear_template_v57 as TT  # noqa: E402
-import tear_tiny_v57 as TINY  # noqa: E402
 import tear_v56 as T  # noqa: E402
 from s1a import nov16_v41 as NV  # noqa: E402
 from s1a import openai_v55 as O  # noqa: E402
@@ -68,14 +67,14 @@ def test_chain_patches_client_and_scorer_and_restores(tmp_path):
         if "--model" in argv:
             seen["model"] = argv[argv.index("--model") + 1]
     R.main = main
-    T.chain(R, "dev50", "http://e", tmp_path, n=1, log=lambda *_: None, client_cls="RAW", scorer_cls=TINY.FakeScorer, model="m1", stop_after="discover")
-    assert seen["calls"] == ["te", "discover"] and seen["client"] == "RAW" and seen["scorer"] is TINY.FakeScorer and seen["model"] == "m1"
+    T.chain(R, "dev50", "http://e", tmp_path, n=1, log=lambda *_: None, client_cls="RAW", scorer_cls=T.FakeScorer, model="m1", stop_after="discover")
+    assert seen["calls"] == ["te", "discover"] and seen["client"] == "RAW" and seen["scorer"] is T.FakeScorer and seen["model"] == "m1"
     assert R.OpenAICompatibleClient == "orig" and COH.CoherenceScorer is orig
 
 
 def test_fake_scorer_is_deterministic_probability():
-    s = TINY.FakeScorer().score("Conversation", ["a"], ["x", "y"])
-    assert s == TINY.FakeScorer().score("Conversation", ["a"], ["x", "y"]) and all(0 < v < 1 for v in s.values()) and s["x"] != s["y"]
+    s = T.FakeScorer().score("Conversation", ["a"], ["x", "y"])
+    assert s == T.FakeScorer().score("Conversation", ["a"], ["x", "y"]) and all(0 < v < 1 for v in s.values()) and s["x"] != s["y"]
 
 
 def test_tear_n_env_limits_texts_and_does_not_mark_done(tmp_path, monkeypatch):

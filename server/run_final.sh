@@ -17,6 +17,12 @@ while [ $# -gt 0 ]; do case "$1" in --part) PART="$2"; shift 2;; *) echo "usage:
 case "$PART" in all|ours|dev50c|tear|ablation|n300) ;; *) echo "unknown part $PART"; exit 2;; esac
 if [ "${FAKE:-0}" = 1 ] && [ -z "${ENDPOINTS:-}" ]; then ENDPOINTS=fake://local; fi    # laptop test: no server started
 if [ -z "${ENDPOINTS:-}" ]; then export V56_DEV50C_OK=1; fi                              # a server run may touch dev50c; ENDPOINTS (laptop) may not
+# wf_v5.7 M5 laptop test hooks (step1a/scripts/m5_hooks_v57.py; README "laptop test"): refused on a server run, no effect when unset
+if [ "${V56_DEV50C_OK:-}" = 1 ]; then
+  for h in TEAR_ENDPOINTS TEAR_MODEL TEAR_FAKE_SCORER TEAR_CAP DEV50C_SANDBOX; do
+    [ -z "${!h:-}" ] || { echo "$h is a laptop test hook: refused on a server run (ENDPOINTS unset)"; exit 2; }
+  done
+fi
 trap finish EXIT
 case "$PART" in
   all) start_servers 0 1 2 3 4 5 6 7;;
@@ -31,7 +37,16 @@ v56() {
 }
 declare -A PID PARTOF
 # job NAME PART ARGS... (endpoints: the GPUs in $GPUS): runs in the background, log in $LOGS/job_NAME.log
-job() { local name=$1 part=$2; shift 2; v56 "$@" --endpoints "$(eps $GPUS)" $(fake_flag) > "$LOGS/job_$name.log" 2>&1 & PID[$name]=$!; PARTOF[$name]=$part; }
+# laptop test: with TEAR_ENDPOINTS the tear jobs use that endpoint (LM Studio, optional --model $TEAR_MODEL) and never --fake (tear has no fake model)
+job() {
+  local name=$1 part=$2; shift 2
+  if [ "$part" = tear ] && [ -n "${TEAR_ENDPOINTS:-}" ]; then
+    v56 "$@" --endpoints "$TEAR_ENDPOINTS" ${TEAR_MODEL:+--model "$TEAR_MODEL"} > "$LOGS/job_$name.log" 2>&1 &
+  else
+    v56 "$@" --endpoints "$(eps $GPUS)" $(fake_flag) > "$LOGS/job_$name.log" 2>&1 &
+  fi
+  PID[$name]=$!; PARTOF[$name]=$part
+}
 FAILED_PARTS=()
 declare -A BAD
 collect() {   # collect NAME... : wait for the jobs, remember failed parts

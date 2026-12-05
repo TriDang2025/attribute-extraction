@@ -27,6 +27,7 @@ import gpu_v55 as G55  # noqa: E402
 import kselect_v57 as KS  # noqa: E402
 import replay_v48 as R48  # noqa: E402
 import loop2_v57 as L57  # noqa: E402
+import m5_hooks_v57 as HK  # noqa: E402
 from s1a import batch_v4 as B  # noqa: E402
 from s1a import corpus_v45 as CO  # noqa: E402
 from s1a import entity_names_v46 as EN  # noqa: E402
@@ -133,19 +134,35 @@ def prepare(enc_1a, log=print, pool=TEAR_POOL, corpus=CORPUS):
 
 
 def run(a, root):
-    """final_v56.py dev50c-corpus | dev50c-1a | dev50c."""
-    guard(a.fake and inputs_there(), getattr(a, "endpoints", ""))
+    """final_v56.py dev50c-corpus | dev50c-1a | dev50c. DEV50C_SANDBOX=dev50b (m5_hooks_v57; laptop test only): the same code path on the dev50b
+    texts, everything under <root>/dev50c/sandbox; no dev50c data is read and the guard is not needed."""
+    sb = HK.sandbox_name()
+    if sb is None:
+        return _run(a, root, None)
+    HK.check_sandbox(a.fake or bool(getattr(a, "endpoints", "")))
+    with HK.sandbox_session(root, sb) as box:
+        HK.write_corpus(sb, box.corpus)
+        return _run(a, root, box)
+
+
+def _run(a, root, box):
+    corpus = box.corpus if box else CORPUS
+    if box is None:
+        guard(a.fake and inputs_there(), getattr(a, "endpoints", ""))
     if a.command == "dev50c-corpus":
+        if box:
+            print(len(HK.write_corpus(box.name, corpus)), "rows ->", corpus)
+            return
         rows = [json.loads(x) for x in TEAR_POOL.read_text(encoding="utf-8").splitlines() if x.strip()]
         print(len(build_corpus(rows)), "rows ->", CORPUS)
         return
     tl = L57.tools(a.fake)
     if a.command == "dev50c-1a":
         from run import encoder
-        print(prepare(tl.enc_1a if not a.fake else encoder()))
+        print(prepare(tl.enc_1a if not a.fake else encoder(), corpus=corpus))
         return
     if not inputs_there():
         from run import encoder
-        prepare(encoder() if a.fake else tl.enc_1a)        # Step 1a-2 is always real (CPU), also with the fake LLM
+        prepare(encoder() if a.fake else tl.enc_1a, corpus=corpus)        # Step 1a-2 is always real (CPU), also with the fake LLM
     F.register(Path(root) / "dev50c" / "ours", a.r3, a.r4)
     print(pipeline(F.make_backend(a), tl, Path(root), print))

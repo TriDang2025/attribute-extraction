@@ -74,3 +74,15 @@ Send back: `tar czf wf_v56_out.tgz step1a/results/wf_v56 step1a/results/graph_v2
 GGUF=$HOME/models/Meta-Llama-3.1-8B-Instruct-F16.gguf GGUF_SHA=<sha256> bash server/run_final.sh
 ```
 - Time with F16 on P40: an estimate of 2.5-4x the Q8 times (decode reads ~1.9x more bytes; prompt processing loses the int8 kernels and P40 FP16 is slow). Use the s/call ratio of your F16 test (262 calls) for the real factor.
+
+## wf_v5.7 laptop test of the whole script (M5)
+
+`run_final.sh` with no `--part` runs end to end on the laptop with the fake model for our parts and LM Studio for TEAR. Load the 1B model first (`lms load llama-3.2-1b-instruct --context-length 8192 --gpu off --ttl 259200 --yes`). Laptop only: every hook below is refused when `ENDPOINTS` is unset (a server run) and does nothing when unset.
+
+```bash
+CHK_MODELS=C:/Users/nguye/models FAKE=1 TEAR_ENDPOINTS=http://localhost:1234 TEAR_MODEL=llama-3.2-1b-instruct TEAR_FAKE_SCORER=1 TEAR_N=1 TEAR_CAP=1024 DEV50C_SANDBOX=dev50b \
+  OUT=<scratch> PY=C:/Users/nguye/venvs/chunking/Scripts/python.exe bash server/run_final.sh
+```
+- `TEAR_ENDPOINTS` / `TEAR_MODEL`: the tear jobs use this endpoint and no `--fake`. `TEAR_FAKE_SCORER=1` (needs `TEAR_ENDPOINTS`): fake coherence scorer (LM Studio has no `/tokenize`). `TEAR_N` = texts per set; `TEAR_CAP` = cap on every TEAR answer (unset = TEAR unchanged). A `TEAR_N` run never writes `DONE_tear`; its steps still skip on a rerun.
+- `DEV50C_SANDBOX=dev50b`: the `dev50c` part and `tear dev50c` use the dev50b texts, previews and gold under the dev50c names. Everything goes under `$OUT/dev50c/sandbox`: while the job runs `step1a/results/graph_v22_dev50c` is a directory junction to `$OUT/dev50c/sandbox/graph_v22_dev50c` (removed afterwards; a real folder there makes the run refuse), and the bge-m3 cache is a copy in the sandbox. The Step 1a-2 part runs for real on the CPU (about 5 min, chunking venv).
+- A rerun skips everything done. Score the sandbox with `DEV50C_SANDBOX=dev50b python -c "import dev50c_score_v57 as S; S.score_dev50c('<OUT>')"` (reads dev50b gold only).
