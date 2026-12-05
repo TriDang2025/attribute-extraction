@@ -128,3 +128,36 @@ def test_wf_v55_gives_the_k2_numbers(tmp_path):
     o = read(tmp_path, "ours")
     got = {r: [o[(o["part"] == r) & (o["set"] == d)].iloc[0]["found_l2_taxi_on"] for d in ("dev50", "dev50b")] for r in ("a", "b", "c")}
     assert got == {"a": ["30/40", "31/41"], "b": ["33/40", "30/41"], "c": ["34/40", "31/41"]}
+
+
+def test_real_loop2_parts_use_the_span_method(fake):
+    """Runs with real loop 2 (final_v56 fake run; needs GLiNER: run with the chunking venv python) are scored by span rule + own loop-2 columns,
+    labelled from their own files ("spans" view); the loop-1 ablation keeps its own method; nothing mixes silently (found_method per row)."""
+    root, out = fake
+    for part in ("ours", "noex"):
+        assert SF.has_real_loop2(root / SF.PARTS[part] / DEV / DEV, DEV)
+    o = read(out, "ours").set_index("set")
+    assert o.loc[DEV, "found_method"] == SF.METHOD_REAL and o.loc[DEV, "step4_l2_view"] == "spans"
+    ab = read(out, "ablation").query("set == @DEV").set_index("row")
+    assert ab.loc["ours", "found_method"] == ab.loc["noex", "found_method"] == SF.METHOD_REAL
+    assert ab.loc["ours", "step4_l2_view"] == ab.loc["noex", "step4_l2_view"] == "spans"
+    assert ab.loc["loop1", "found_method"] == SF.METHOD_LOOP1 and not SF.has_real_loop2(root / "ablation" / "loop1" / DEV / DEV, DEV)
+    md = (out / "final_tables.md").read_text(encoding="utf-8")
+    assert SF.METHOD_REAL in md and SF.METHOD_FROZEN in md
+
+
+def test_span_found_is_the_dev50c_method_and_feeds_the_overlap(fake):
+    root, out = fake
+    d = root / "ours" / DEV / DEV
+    s = SF.span_scores(d, DEV, out / "work_check")
+    ours = read(out, "ours").set_index("set")
+    assert f"{len(s[True]['found'])}/" in ours.loc[DEV, "found_l2_taxi_on"] and ours.loc[DEV, "cols"] == s[True]["cols"] and ours.loc[DEV, "wrong"] == s[True]["wrong"]
+    ov = read(out, "tear_overlap").query("set == @DEV and group == 'all'").iloc[0]
+    assert ov["both"] + ov["ours only"] == len(s[True]["found"])
+
+
+def test_wf_v55_rows_are_marked_frozen(tmp_path):
+    if not (RES / "wf_v55" / "s4").exists():
+        pytest.skip("wf_v55 missing")
+    SF.main(["--root", str(RES / "wf_v55"), "--out", str(tmp_path)])
+    assert set(read(tmp_path, "ours")["found_method"]) == {SF.METHOD_FROZEN}

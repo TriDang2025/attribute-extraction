@@ -30,6 +30,7 @@ columns (found_off, found_on, gold_off, gold_on, cols, wrong, roles, chains_n, t
 optional key found_on_set (set of found attributes, taxi on) feeds the TEAR overlap. Absent module or no <root>/dev50c folder = "not run".
 """
 import argparse
+import contextlib
 import json
 import sys
 from pathlib import Path
@@ -80,13 +81,53 @@ def find_parts(root):
 
 
 # ---------------------------------------------------------------- found L2 (loop 1 + 2)
-def found_scores(set_dir, dev, work):
-    """{taxi rule: c3_score_v51.score dict} of one set folder, or None without final columns (e.g. the loop-1 ablation)."""
+METHOD_REAL = "span, own loop 2"
+METHOD_FROZEN = "span + frozen loop 2 + human check"
+METHOD_LOOP1 = "span, loop 1 only"
+
+
+def has_real_loop2(set_dir, dev):
+    """True when the run holds its own loop-2 files (written by loop2_v57 through final_v56): loop2/evidence/clusters.json and rename/w2/<dev>/
+    merged_columns.json. Such a run is scored with the span rule on its own loop-2 columns (dev50c_score_v57.found_l2), without the frozen
+    v4.7 / v4.9 loop-2 finds and the human check of c3_score_v51."""
+    set_dir = Path(set_dir)
+    return (set_dir / "loop2" / "evidence" / "clusters.json").exists() and (set_dir.parent / "rename" / "w2" / dev / "merged_columns.json").exists()
+
+
+def own_emap(set_dir, dev):
+    """{run entity key: (stage-1 id, GT entity, share)} of the run's own entities.json (mainclaim_v46.entity_map)."""
+    import mainclaim_v46 as M46
+    return M46.entity_map(dev, B.read_json(Path(set_dir) / "entities.json"))
+
+
+def frozen_scores(set_dir, dev, work):
+    """{taxi rule: c3_score_v51.score dict} of one set folder (frozen loop-2 finds + human check), or None without final columns."""
     p = set_dir / "ctxsplit" / "final_columns.json"
     if not p.exists():
         return None
     final = C3.read_final(p, dev)
     return {taxi: C3.score(final, dev, taxi, work) for taxi in (False, True)}
+
+
+def span_scores(set_dir, dev, work):
+    """{taxi rule: dict(found, cols, wrong)} by dev50c_score_v57.found_l2 (span rule on the ctxsplit columns + the run's own loop-2 columns)."""
+    import dev50c_score_v57 as D50
+    emap = own_emap(set_dir, dev)
+    out = {}
+    for taxi in (False, True):
+        found, _n, kinds, cols = D50.found_l2(set_dir, work, emap, taxi, dev)
+        out[taxi] = {"found": found, "cols": cols, "wrong": kinds["dup"] + kinds["other"]}
+    return out
+
+
+def found_scores(set_dir, dev, work):
+    """(scores {taxi rule: dict with found, cols, wrong}, method) of one set folder; (None, METHOD_FROZEN) without final columns. A run with real
+    loop 2 gets the span method, anything else (wf_v55 roots) the c3_score_v51 method."""
+    if not (set_dir / "ctxsplit" / "final_columns.json").exists():
+        return None, METHOD_FROZEN
+    if has_real_loop2(set_dir, dev):
+        return span_scores(set_dir, dev, work), METHOD_REAL
+    return frozen_scores(set_dir, dev, work), METHOD_FROZEN
 
 
 def roles(found):
@@ -111,20 +152,26 @@ def step4_metrics(df):
 
 
 def step4_part(gt, names, part, dev, set_dir, work):
-    """step4_metrics of one set folder. Scored as g5_score_v50: loop-2 columns with L2 ids (step4_score_v49.prepare); a folder that has no
-    loop-2 columns of the frozen replay in its score map (the loop-1 ablation) is scored without L2 ids. (metrics, l2_view, status)."""
+    """step4_metrics of one set folder. Scored as g5_score_v50: loop-2 columns with L2 ids (step4_score_v49.prepare). A run with real loop 2
+    (has_real_loop2) reads its own loop-2 files (dev50c_score_v57.own_files) and uses the "spans" view; otherwise the frozen files and the
+    "spans+hc" view; a folder without loop-2 columns in its score map (the loop-1 ablation) is scored without L2 ids. (metrics, l2_view, status)."""
     folder = set_dir / f"step4_{VARIANT}"
     if not (folder / "final" / "status.json").exists():
         return {"chains_n": 0, **dict.fromkeys(STEP4_KEYS, NAN)}, "-", NOT_RUN
     variants = {VARIANT: set_dir.parent}
-    with F.only_sets(dev):
+    real = has_real_loop2(set_dir, dev)
+    view = "spans" if real else V3.MAIN          # real loop 2: columns labelled from the run's own files, no human-check fallback
+    with contextlib.ExitStack() as st:
+        st.enter_context(F.only_sets(dev))
+        if real:
+            import dev50c_score_v57 as D50
+            st.enter_context(D50.own_files(set_dir, work / "own" / part, dev, own_emap(set_dir, dev)))
         run = G48.SETS[dev]
         try:
             prep = {dev: V1.prepare(dev, run, names, variants, work / "l2map" / part)}
-            opts = V1.opts_for(prep, V3.MAIN, work / "l2map" / part)
+            opts = V1.opts_for(prep, view, work / "l2map" / part)
             df = S48.rows(gt, opts=opts, variants=variants)
             df = V1.placement(gt, prep, df, opts, variants, V3.hotel_entities(prep))
-            view = V3.MAIN
         except ValueError:
             df, view = S48.rows(gt, variants=variants), "no L2 ids"
     return step4_metrics(df), view, "ok"
@@ -136,9 +183,9 @@ def part_rows(parts, gt, names, work, ref):
     rows, sets_on, roles_csv = {}, {}, []
     for part, sets in parts.items():
         for dev, d in sets.items():
-            fs = found_scores(d, dev, work / part)
+            fs, method = found_scores(d, dev, work / part)
             m, view, status = step4_part(gt, names, part, dev, d, work)
-            row = {"part": part, "set": dev, "step4_status": status, "step4_l2_view": view, **m}
+            row = {"part": part, "set": dev, "found_method": method if fs else "-", "step4_status": status, "step4_l2_view": view, **m}
             if fs:
                 on, off = fs[True], fs[False]
                 gold = {t: sum(len(v) for v in R0.gold_lists(dev, t).values()) for t in (False, True)}
@@ -154,10 +201,10 @@ def part_rows(parts, gt, names, work, ref):
             rows[part, dev] = row
     if "loop1" in parts and "ours" in parts:      # loop 1 only: found = the span finds of loop 1 on ours' columns (the same columns)
         for dev in parts["loop1"]:
-            fs = found_scores(parts["ours"].get(dev, Path("none")), dev, work / "loop1")
+            fs = frozen_scores(parts["ours"].get(dev, Path("none")), dev, work / "loop1")
             if fs:
                 row = rows["loop1", dev]
-                row.update(found_off=len(fs[False]["loop1"]), found_on=len(fs[True]["loop1"]), gold_off=rows["ours", dev]["gold_off"],
+                row.update(found_method=METHOD_LOOP1, found_off=len(fs[False]["loop1"]), found_on=len(fs[True]["loop1"]), gold_off=rows["ours", dev]["gold_off"],
                            gold_on=rows["ours", dev]["gold_on"], cols=fs[True]["cols"], wrong=fs[True]["wrong"])
                 sets_on["loop1", dev] = set(fs[True]["loop1"])
     return rows, sets_on, roles_csv
@@ -165,7 +212,7 @@ def part_rows(parts, gt, names, work, ref):
 
 def dev50c_row(root):
     """(row dict, found set or None) of dev50c through worker A's adapter, or a "not run" row (no module, no <root>/dev50c)."""
-    row = {"part": "ours", "set": "dev50c", "step4_status": NOT_RUN}
+    row = {"part": "ours", "set": "dev50c", "found_method": "-", "step4_status": NOT_RUN}
     if not (Path(root) / "dev50c").is_dir():
         return row, None
     try:
@@ -174,7 +221,7 @@ def dev50c_row(root):
         return row, None
     res = dict(D50.score_dev50c(root))
     found = res.pop("found_on_set", None)
-    return {**row, "step4_status": "ok", **{k: v for k, v in res.items() if k in ROW_KEYS}}, found
+    return {**row, "found_method": METHOD_REAL, "step4_status": "ok", **{k: v for k, v in res.items() if k in ROW_KEYS}}, found
 
 
 # ---------------------------------------------------------------- TEAR
@@ -267,7 +314,7 @@ def ablation_rows(rows):
             if r is None:
                 out.append({"set": dev, "row": part, "step4_status": NOT_RUN})
                 continue
-            out.append({"set": dev, "row": part, **{k: r.get(k, NAN) for k in (*num, "step4_l2_view")}, "step4_status": r["step4_status"]})
+            out.append({"set": dev, "row": part, **{k: r.get(k, NAN) for k in (*num, "found_method", "step4_l2_view")}, "step4_status": r["step4_status"]})
             if part != "ours":
                 ok = base is not None and r["step4_status"] == "ok" and base["step4_status"] == "ok"
                 out.append({"set": dev, "row": f"{part} minus ours", "step4_status": "ok" if ok else NOT_RUN,
@@ -350,7 +397,7 @@ def md_table(rows, cols):
 
 
 OURS_COLS = ["part", "set", "found_l2_taxi_on", "found_l2_taxi_off", "cols", "wrong", "roles", "chains_finished", "tables", "table_f1", "grouping_f1",
-             "gt_placed", "pk_b", "step4_status"]
+             "gt_placed", "pk_b", "found_method", "step4_l2_view", "step4_status"]
 
 
 def to_csv(rows, path):
@@ -360,8 +407,12 @@ def to_csv(rows, path):
 def write_md(path, root, tables, ref):
     ours, ab, ov, tv, cost, n300 = (tables[k] for k in ("ours", "ablation", "overlap", "tear_vs_ours", "cost", "n300"))
     md = [f"# Final tables of {root}", "",
-          "Found L2 = human-check rule (r0_taxi_v51.found_l2), taxi rule on / off; cols and wrong cols with the taxi rule on. Step 4: main view "
-          "(Y1 rule, spans+hc), mean over the finished chains; chains finished n/3 = seeds 0-2 that ran to the end; GT placed = share of GT columns "
+          "Found L2, taxi rule on / off; cols and wrong cols with the taxi rule on. Method per row in `found_method`: "
+          f"`{METHOD_REAL}` = runs with real loop 2: span rule on the ctxsplit columns + the run's own loop-2 columns, NO human check "
+          "(dev50c_score_v57.found_l2; comparable across dev50, dev50b, dev50c); "
+          f"`{METHOD_FROZEN}` = older roots such as wf_v55 (r0_taxi_v51.found_l2; NOT comparable with the first); `{METHOD_LOOP1}` = loop-1 ablation. "
+          "Roles lost / gained are against the reference run, whose method is the frozen one. Step 4: main view (Y1 rule; view in `step4_l2_view`: "
+          "`spans` = real loop 2 labelled from the run's own files, `spans+hc` = frozen files), mean over the finished chains; chains finished n/3 = seeds 0-2 that ran to the end; GT placed = share of GT columns "
           "placed; PK = primary keys right, rule b. `not run` = the part is missing in the root.", "",
           "## 1. Ours", "", md_table(ours, OURS_COLS), "",
           f"Roles = found of the {len(S55.ROLE_ATTRS)} attributes of c3_score_v51.ROLE_PAIRS (taxi rule on); per attribute, lost / gained against "
@@ -375,7 +426,7 @@ def write_md(path, root, tables, ref):
           "Loop 1 only: found L2 = the loop-1 span finds of ours' columns (no loop 2, no human check); cols / wrong are ours'. "
           "Loop 1 only is scored without L2 ids (it has no loop-2 columns).", "",
           md_table(ab, ["set", "row", "found_on", "found_off", "cols", "wrong", "roles", "chains_n", "tables", "table_f1", "grouping_f1", "gt_placed",
-                        "pk_b", "step4_l2_view", "step4_status"]), "",
+                        "pk_b", "found_method", "step4_l2_view", "step4_status"]), "",
           "`chains_n` = chains finished out of 3.", "",
           "## 4. Cost", "", "Calls and tokens per part, set and stage (cost.json; rows assembled by code are not calls). unguided = rows answered without "
           "guided decoding (cost.json `unguided`).", "",
