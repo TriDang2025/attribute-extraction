@@ -26,7 +26,7 @@ esac
 
 # v56 ARGS... : the final runner with the model flags (stdout + stderr to run.log), as v55 in lib.sh
 v56() {
-  (cd "$REPO/step1a" && "$PY" scripts/final_v56.py "$@" --root "$OUT" --gguf "$GGUF" --gguf-sha "$GGUF_SHA" --cache-prompt "$CACHE") 2>&1 | tee -a "$LOGS/run.log"
+  (cd "$REPO/step1a" && "$PY" scripts/final_v56.py "$@" --root "$OUT" --gguf "$GGUF" --gguf-sha "$GGUF_SHA" --cache-prompt "$CACHE" --ctx "$CTX") 2>&1 | tee -a "$LOGS/run.log"
   return "${PIPESTATUS[0]}"
 }
 declare -A PID PARTOF

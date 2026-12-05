@@ -223,6 +223,8 @@ def add_args(ap):
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--cache-prompt", choices=("unset", "on", "off"), default="unset", help="llama-server prompt cache (LM Studio: unset)")
     ap.add_argument("--tokenizer", type=Path, default=TOKENIZER, help="folder of the HF tokenizer files")
+    ap.add_argument("--ctx", type=int, default=32768, help="server context (-c); wf_v5.7: F16 uses 16384. Prompt cap = ctx - 2768 "
+                    "(30000 at 32768, unchanged), answer max_tokens <= ctx - prompt - 64")
 
 
 def from_args(a, log=print):
@@ -234,4 +236,4 @@ def from_args(a, log=print):
     sha = a.gguf_sha or sha256_file(a.gguf)
     cache = {"unset": None, "on": True, "off": False}[a.cache_prompt]
     return OpenAIBackend([e for e in a.endpoints.split(",") if e], a.model, Path(a.gguf or "model.gguf").name, sha,
-                         load_tokenizer(a.tokenizer), seed=a.seed, cache_prompt=cache, log=log)
+                         load_tokenizer(a.tokenizer), seed=a.seed, cache_prompt=cache, log=log, max_len=a.ctx, limit=a.ctx - 2768)

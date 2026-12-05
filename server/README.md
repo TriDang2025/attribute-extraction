@@ -62,3 +62,15 @@ What to unpack first (`v55_data.tgz` as before, plus `v56_data.tgz` from `bash s
 - `dev50c` builds its own corpus (from `tear/data/conversation/pool.jsonl`) and Step 1a-2 on the server CPU (about 20-40 min, estimate; GLiNER + bge-m3), k by the eigengap rule (`results/graph_v22_dev50c/k_select.json`). Real runs are refused on the laptop and without `V56_DEV50C_OK=1` (the script sets it on a server run). Score with `dev50c_score_v57.score_dev50c(root)` (called by `score_final.py`).
 
 Send back: `tar czf wf_v56_out.tgz step1a/results/wf_v56 step1a/results/graph_v22_dev50c` (and `ls -l`). On `failed`, send `step1a/results/wf_v56/logs/`.
+
+## wf_v5.7 model switch: Q8 or F16 (M4)
+
+- The model comes only from `GGUF` and `GGUF_SHA` (env.sh, or on the command line). Every part, TEAR included, uses the servers started with that file, so one final run uses one GGUF.
+- `CTX` follows the file name: a GGUF with `F16` in its name gets `CTX=16384` (16 GB of weights plus the KV cache in 24 GB); any other gets 32768. Override with `CTX=...`. The runners cap prompts at `CTX - 2768` and answers at `CTX - prompt - 64` (unchanged for Q8).
+- Longest prompt + answer seen per stage (`step1a/results/wf_v57/m4/ctx_check.csv`): Step 3 3,411; rename 3,483; loop 2 3,734 (Step 1b 3,120); Step 4 10,879 (dev50, ARMg); Step 4 at 300 dialogues 5,524; TEAR prompts were built for 8K. All fit 16,384.
+
+```bash
+# F16 final run (example path; use the sha256 that f16_test.sh printed)
+GGUF=$HOME/models/Meta-Llama-3.1-8B-Instruct-F16.gguf GGUF_SHA=<sha256> bash server/run_final.sh
+```
+- Time with F16 on P40: an estimate of 2.5-4x the Q8 times (decode reads ~1.9x more bytes; prompt processing loses the int8 kernels and P40 FP16 is slow). Use the s/call ratio of your F16 test (262 calls) for the real factor.

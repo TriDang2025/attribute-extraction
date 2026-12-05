@@ -8,8 +8,9 @@ GGUF="${GGUF:-$HOME/models/Meta-Llama-3.1-8B-Instruct-Q8_0.gguf}"
 GGUF_SHA="${GGUF_SHA:-332bcabfdcdb2c2e957b1c3dda6fe7832a814450df1f1393e0f50fd2fe5e3d90}"
 # first port; GPU i listens on BASE_PORT + i
 BASE_PORT="${BASE_PORT:-8080}"
-# context per server: prompts are capped at 30000 tokens (+ answer)
-CTX="${CTX:-32768}"
+# context per server: prompts are capped at CTX - 2768 tokens (+ answer). wf_v5.7 M4: an F16 GGUF (16 GB weights + KV cache in 24 GB) gets
+# 16384 by default, any other GGUF 32768. Switch model with GGUF=... GGUF_SHA=... only (TEAR uses the same servers, so the same GGUF).
+CTX="${CTX:-$(case "$(basename "$GGUF")" in *[Ff]16*) echo 16384;; *) echo 32768;; esac)}"
 # laptop test only: ENDPOINTS=http://localhost:1234 uses an already running server (LM Studio) and starts nothing;
 # FAKE=1 runs Step 3 / post / Step 4 with the fake model; TINY=1 runs only 2 probe prompts per check.
 # llama-server prompt cache per request (cache_prompt): off by default since wf_v5.6 (cache on changed answers: 16/20 identical probe answers on vs off).
