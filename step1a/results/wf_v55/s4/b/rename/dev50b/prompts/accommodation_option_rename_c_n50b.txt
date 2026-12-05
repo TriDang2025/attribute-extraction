@@ -1,0 +1,80 @@
+Below are clusters of values taken from the dialogue turns of one entity (a candidate table). Each cluster is a candidate column.
+The examples of a cluster are marked with [[...]] inside the turn they come from.
+Give every cluster ONE name: a short snake_case attribute name (for example graduation_year), or "not_attribute" for noise
+(yes, ok, thanks, booking words, values that a database would not store).
+Use role-specific names: values that play different roles (where something starts and where it ends, the earliest and the latest
+time allowed) get different names. Clusters that hold the same kind of value with the same role get exactly the same name.
+
+Worked examples (other domain):
+
+Clusters (entity R1, a car rental):
+- R1#0 values: [[Main Street branch]], [[airport desk]], [[north depot]]  (in: "I'll pick it up at the [[airport desk]]")
+- R1#1 values: [[airport desk]], [[Main Street branch]]  (in: "I'll drop it off at [[Main Street branch]] on Friday")
+- R1#2 values: [[$39 a day]], [[$52 per day]], [[45 dollars daily]]
+- R1#3 values: [[sure]], [[sounds good]], [[thanks]]
+Answer:
+{"R1#0": "pickup_branch", "R1#1": "return_branch", "R1#2": "daily_rate", "R1#3": "not_attribute"}
+Why: R1#0 and R1#1 share values but play two roles (where the car is taken vs where it is brought back), so each role gets its own
+name. R1#3 is chat, not data.
+
+Clusters (entity C1, a car):
+- C1#0 values: [[compact]], [[SUV]], [[minivan]]
+- C1#1 values: [[Corolla]], [[Model 3]], [[Civic]]
+- C1#2 values: [[automatic]], [[manual]], [[stick shift]]
+Answer:
+{"C1#0": "car_class", "C1#1": "car_model", "C1#2": "transmission"}
+Why: each cluster is one kind of value, so each gets one short snake_case name. "stick shift" is another way to say "manual", so it
+stays in transmission.
+
+Entity E1: batch 1 of 1 (3 clusters in all). Other entities, for context:
+Other entities (id, top values of their 3 biggest clusters):
+- E0: 11:30, 13:06, 16:15; sunday, friday, monday; cambridge, cambridge towninfo centre
+- E2: centre, centre of town, centre area; cb23bu, cb17gx, cb18dw; 01223307402, 01223314960, 01223333516
+- E3: moderately priced, moderate price range, expensive; restaurant, j restaurant, danish restaurant; centre, city centre, center of town
+- E4: 14:45, 19:15, 06:45; 07048450899, 07128258422, 07267142867; restaurant, hotel, j restaurant
+
+### E1#col3  (mentions 7, distinct values 4)
+Examples:
+- E1#col3:0 [system] previous turn, user: No, but I need free wifi and I would like a 2 star guesthouse please. | turn: There isn't a [[guesthouse]] with 2 stars and free internet available. Is there another type of hotel I can look up for you?
+- E1#col3:1 [user] previous turn, system: Is there a particular area you would like to stay in? | turn: No, just any [[2-star hotel]] with free wifi will do.
+- E1#col3:2 [user] previous turn, system: I can help with that. Do you have a preferred price range in mind? | turn: Not really. I like [[4 star places]] that include free parking though.
+- E1#col3:3 [system] previous turn, user: 3 people. | turn: I do not have that [[hotel]] at that time, should I try for a shorter stay?
+- E1#col3:4 [system] previous turn, user: Yes, please try expensive. | turn: I'm sorry, there's not [[guesthouse]] fitting THAT description either. Do you want to try a different hotel type or something?
+- E1#col3:5 [user] previous turn, system: The phone of Downing College is 01223334860. Do you need a place to stay? | turn: How did you know?! Yes I do! You must be a mind reader! I'd like to find 3-star lodgings, and I definitely DON'T want a [[guesthouse]]. Only a real hotel, please!
+- E1#col3:6 [user] previous turn, system: I have 3 guesthouses all in the moderate price range. Would you like me to choose one for you? | turn: I'm sorry. I changed my mind. I don't want a [[guesthouse]]. Are there any hotels with 2 stars?
+Short contexts (the value is in [ ]):
+- "I do not have that [hotel] at that time, ..."
+- "... and I definitely DON'T want a [guesthouse] . ..."
+- "No, just any [2-star hotel] with free wifi ..."
+
+### E1#col20  (mentions 8, distinct values 5)
+Examples:
+- E1#col20:0 [system] previous turn, user: The area doesn't matter, I just need to make sure I have a place to stay for 4 nights starting Saturday. | turn: All right, I can make a reservation at the [[Bridge Guest House]] if you tell me how many people are in your group.
+- E1#col20:1 [user] previous turn, system: I'm sorry, there's not guesthouse fitting THAT description either. Do you want to try a different hotel type or something? | turn: Try either a hotel or [[guesthouse]].
+- E1#col20:2 [system] previous turn, user: Awesome! I also need help finding a place to stay in the South. Not driving so don't need parking. | turn: I have 4 options available. Do you have a preference of guesthouse or [[hotel]] and price range?
+- E1#col20:3 [user] previous turn, system: Your taxi was booked! The car type will be blue ford and the contact number is 07646890093. | turn: Thanks, I think that's all I need. Could you just confirm whether the Allenbell is a Hotel or a [[Guest House]]?
+- E1#col20:4 [user] previous turn, system: Christ's College is on Saint Andrew's Street and postcode CB23BU. There is no entrance fee. Can I help you with anything else? | turn: Yes, I'm also looking for a place to stay. [[The hotel]] doesn't need to include internet.
+- E1#col20:5 [system] previous turn, user: How about just 1 night? | turn: Okay, you are booked at the [[bridge guest house]] for 1 night (Saturday). Your reference number is NVYYU4ML. Can I help with anything else?
+- E1#col20:6 [user] turn: I am looking to stay at a [[guesthouse]] that has a 3 star rating.
+- E1#col20:7 [system] previous turn, user: I don't care which area the hotel is in. | turn: Ok, would you prefer a guesthouse or a [[hotel]]?
+Short contexts (the value is in [ ]):
+- "... Allenbell is a Hotel or a [Guest House] ?"
+- "... you prefer a guesthouse or a [hotel] ?"
+- "... have a preference of guesthouse or [hotel] and price range?"
+
+### E1#col23  (mentions 49, distinct values 20)
+Examples:
+- E1#col23:0 [system] previous turn, user: Awesome! I also need help finding a place to stay in the South. Not driving so don't need parking. | turn: I have 4 options available. Do you have a preference of [[guesthouse]] or hotel and price range?
+- E1#col23:1 [user] previous turn, system: Have we fulfilled all of your requests today? | turn: What is the price range for the [[hotel]]?
+- E1#col23:2 [user] previous turn, system: I found 3 for you all in the expensive price range. Can you please give me the details so that I may book it for you? | turn: I would like it for 6 people for [[2 nights]] starting on Wednesday.
+- E1#col23:3 [user] previous turn, system: Yes. Does it matter what part of town? There is one on the south, one on the north, and one on the west. | turn: The area doesn't matter, I just need to make sure I have a place to stay for [[4 nights]] starting Saturday.
+- E1#col23:4 [user] previous turn, system: Sure, I am fond of the acorn guest house personally. Did you have a price range that you'd like to stick to? | turn: I'm not too concerned about price. Is the [[Acorn Guest House]] in the north section of Cambridge?
+- E1#col23:5 [system] previous turn, user: I am looking for a cheap hotel on the east. | turn: I have listings for [[3 guesthouses]] would that be okay?
+- E1#col23:6 [user] previous turn, system: The express by holiday inn cambridge is a 2 star hotel in the east area that is expensive. It has wifi and parking. Would you like to make a reservation? | turn: yes please. book it for 3 people and [[3 nights]] starting from friday.
+- E1#col23:7 [user] previous turn, system: Do you have a specific location you want to be? | turn: No, but I need free wifi and I would like a [[2 star guesthouse]] please.
+Short contexts (the value is in [ ]):
+- "Any moderately price [guesthouse] will work"
+- "I'm looking for a [guesthouse] to stay at ..."
+- "I would like a [hotel] and my only ..."
+
+Return ONLY one JSON object, nothing before or after it: one key per cluster id (E1#col3, E1#col20, E1#col23) and its name as the value, like {"E1#col3": "<name>"}.

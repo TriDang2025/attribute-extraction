@@ -1,0 +1,151 @@
+Below are columns found by analysing a corpus of dialogues (a kind of information, with a description, the type of its values, example values and
+counts) and the list of tables of a database design. Put every column into exactly one of the listed tables, or into "unused" when a database
+would not store it. Use only the listed names; do not add tables. Use "unused" only when the column clearly holds nothing a database would
+store.
+Return ONLY one JSON object, nothing before or after it. Shape (the ids and names here are made up): {"x:1": "table_a", "x:2": "table_b", "x:3": "unused"}
+Every column id must appear once.
+
+Worked example (other domain):
+Columns: customer_name, customer_phone, licence_number, car_model, car_class, plate_number, pickup_date, return_date, daily_rate
+Pass 1, the main things (tables): ["customer", "car", "rental"]
+Pass 2, each column to one table:
+{"customer_name": "customer", "customer_phone": "customer", "licence_number": "customer", "car_model": "car", "car_class": "car",
+ "plate_number": "car", "pickup_date": "rental", "return_date": "rental", "daily_rate": "rental"}
+
+Tables: location, reference, time, restaurant_name, train, hotel, restaurant_price, restaurant_location
+
+Columns (20):
+== hotel ==
+[hotel:8] direction
+  values: text (share 1.00); 24 mentions in 16 dialogues
+  examples:
+    "south" (in: "stars and parking. Do you prefer the centre or the south?")
+    "south of town" (in: "...expensive, 3-star hotel in the south of town, with internet and parking. W...")
+    "side of town" (in: "...derately priced hotels in that side of town. Would you like to try a diffe...")
+    "west side of town" (in: "Do you want to be in the north, south, or west side of town?")
+    "another area" (in: "Are you sure you don't want me to check another area for you to stay?")
+[hotel:9] free amenities
+  values: text (share 1.00); 3 mentions in 3 dialogues
+  examples:
+    "free parking" (in: "Yes, I need internet and free parking.")
+    "free" (in: "Yes, the parking is free.")
+[hotel:10] free wifi
+  values: text (share 1.00); 8 mentions in 7 dialogues
+  examples:
+    "the hotel" (in: "The hotel is found in the Northern part of town and it")
+    "2 star guesthouse" (in: "but I need free wifi and I would like a 2 star guesthouse please.")
+    "2-star hotel" (in: "No, just any 2-star hotel with free wifi will do.")
+    "a hotel" (in: "A hotel would be perfect!")
+    "either hotel" (in: "...hing available at that time at either hotel. Would you like to try fewer n...")
+[hotel:11] guest house name title
+  values: text (share 1.00); 9 mentions in 8 dialogues
+  examples:
+    "acorn guest house" (in: "guesthouses in the north. May I suggest the 4 star Acorn Guest house?")
+    "acorn guest lodge" (in: "... that. You are booked at the Acorn Guest Lodge. Reference number is : R68P...")
+[hotel:12] guest house name title with space
+  values: text (share 1.00); 17 mentions in 14 dialogues
+  examples:
+    "acorn guest house" (in: "Yes the phone number to the acorn guest house 01223353888 with a price range ...")
+    "the acorn guest house" (in: "The Acorn Guest House is moderately-priced, in the north. They offer free wif...")
+    "autumn house" (in: "...are three available. I suggest the autumn house. It has everything ytou need.")
+    "acorn" (in: "Can you tell me a little bit about the Acorn first?")
+    "acorn guesthouse" (in: "How about the acorn guesthouse?")
+[hotel:13] hotel
+  values: text (share 1.00); 11 mentions in 9 dialogues
+  examples:
+    "university arm hotel" (in: "I have a hotel called university arms hotel located in the centre. Would you ...")
+    "the gonville hotel" (in: "...re two that might suit you. The Gonville Hotel is in the centre and The Le...")
+    "the university arm hotel" (in: "Both offer free parking. The University Arms Hotel has 4 stars. Would you lik...")
+    "single occupancy room" (in: "I've book a single occupancy room for five nights beginning Tuesday. Your ref...")
+[hotel:14] hotel attribute
+  values: text (share 1.00); 11 mentions in 8 dialogues
+  examples:
+    "the cambridge belfry" (in: "The Cambridge Belfry fits your requirements, would you like to book a reserva...")
+    "cambridge belfry" (in: "Ok. So that is the cambridge belfry. Should I make a reservation for you?")
+    "holiday inn cambridge" (in: "...uld recommend the Express by Holiday Inn Cambridge, should I book it for you?")
+[hotel:15] hotel name
+  values: text (share 1.00); 209 mentions in 96 dialogues
+  examples:
+    "guesthouse" (in: "Thank you. I'd also like a guesthouse in the cheaper price range. Can you hel...")
+    "hotel" (in: "Can you please confirm that the hotel you've booked for us offers free wi-fi?...")
+    "cityroomz" (in: "There is one option available. It is cityroomz. Do you want to book?")
+    "hobson house" (in: "There is the hobsons house. Would you like me to book it?")
+    "ashley hotel" (in: "How about the Ashley Hotel? They have free internet and parking, though.")
+[hotel:16] hotel name with article
+  values: text (share 1.00); 3 mentions in 2 dialogues
+  examples:
+    "hotel allenbell" (in: "Hotel allenbell is what I found that is cheap and has parking.")
+    "the allenbell guesthouse" (in: "The allenbell guesthouse have everything you are looking for. It is within your")
+[hotel:17] hotel name with article and location
+  values: text (share 1.00); 7 mentions in 4 dialogues
+  examples:
+    "allenbell" (in: "mentioned all have free wifi and parking. I recommend the Allenbell.")
+    "the allenbell" (in: "The Allenbell sounds perfect. Can you book it for me for tuesday?")
+[hotel:18] hotel reference
+  values: text (share 1.00); 6 mentions in 4 dialogues
+  examples:
+    "archway house" (in: "I need help finding a hotel called Archway House. Can you help me?")
+    "the archway house" (in: "The Archway House is a guesthouse in the north with four stars. It's")
+[hotel:19] how many
+  values: text (share 1.00); 1 mentions in 1 dialogues
+  examples:
+    "8 of us" (in: "...those sounds great. There will be 8 of us for 5 nights starting on Sunday....")
+[hotel:20] length
+  values:  (share 0.00); 0 mentions in 0 dialogues
+  no examples
+[hotel:21] location
+  values: text (share 0.53); 177 mentions in 95 dialogues
+  examples:
+    "north" (in: "I'm looking for something expensive in the north.")
+    "west" (in: "I need a hotel in the west with free parking please.")
+    "east" (in: "I am looking for a cheap hotel on the east.")
+    "el shaddai" (in: "Yes, El Shaddai includes free parking. Would you like to book a stay,")
+    "74 chesterton road" (in: "...ia. Ashely Hotel located at 74 Chesterton road and Lovell Lodge located at...")
+[hotel:22] location noun
+  values: text (share 1.00); 34 mentions in 26 dialogues
+  examples:
+    "centre" (in: "...versity arms hotel located in the centre. Would you like to make reservati...")
+    "centre of town" (in: "actually like a hotel instead of guesthouse and in the centre of town.")
+    "city centre" (in: "I can suggest the Castle Galleries in the city centre. There is no entrance fee.")
+    "center" (in: "...e, and the University Arms in the center. Are you interested in one of these?")
+    "centre area" (in: "...cheap, 4 star guesthouse in the centre area, It has wifi and parking. Does...")
+[hotel:23] location proper
+  values: text (share 1.00); 46 mentions in 34 dialogues
+  examples:
+    "cambridge" (in: "...oderate price and wifi in all of Cambridge? I find that very hard to believe!")
+    "city centre north b and b" (in: "Okay! Would you like to stay at City Centre North B and B, or at Worth House?")
+    "south part of town" (in: "...ou recommend a hotel in the South part of town? I don't need internet or f...")
+    "cambridge towninfo centre" (in: "...in. Thanks for contacting the Cambridge TownInfo Centre and have a great day!")
+    "north part of town" (in: "... priced 2-star hotel in the north part of town. It offers free wifi and fr...")
+[hotel:24] num days
+  values: number (share 1.00); 8 mentions in 8 dialogues
+  examples:
+    "2" (in: "...king? If yes, please book a room for 2 for 2 nights. We'll be checking in ...")
+    "4" (in: "book it for the same day for a party of 4 for 4 nights.")
+    "5" (in: "... price would you like to pay? I have 5 available with cheap to moderate fo...")
+[hotel:25] num guests
+  values: text (share 0.52); 25 mentions in 18 dialogues
+  examples:
+    "how many people" (in: "OK, and how many people will be staying in the room?")
+    "3" (in: "I found 3 for you all in the expensive price range. Can you")
+    "2" (in: "Yes I have two in the moderate price range and on in the cheap")
+    "3 people" (in: "...ailable starting on Sunday for three people, can I look something else up ...")
+    "4 other people" (in: "...north? I plan on staying with 4 other people for 4 nights, starting wednes...")
+[hotel:26] num options
+  values: number (share 1.00); 11 mentions in 10 dialogues
+  examples:
+    "23" (in: "We have 23 different options available. Is there an area you would prefer?")
+    "6" (in: "i found 6. what is your price range?")
+    "11" (in: "Sorry, you are right. We actually have 11 to choose from.")
+    "8" (in: "There are 8 moderately priced guesthouses in the north. May I suggest the")
+    "9" (in: "I have 9 total guesthouses that meet your needs. They are located in")
+[hotel:27] num people
+  values: number (share 0.94); 69 mentions in 63 dialogues
+  examples:
+    "6 people" (in: "I'd like 3 nights for 6 people, please.")
+    "2 people" (in: "please book it for 5 nights starting on Wednesday for 2 people total.")
+    "5 people" (in: "Yes, for 2 nights for 5 people on the same day")
+    "7 people" (in: "Please book it for 7 people for 5 nights starting Thursday.")
+    "3 people" (in: "matter as long as they have a room available for 3 people staying 4 nights.")
+
+Return the JSON object now.

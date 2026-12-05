@@ -1,0 +1,58 @@
+Below are clusters of values taken from the dialogue turns of one entity (a candidate table). Each cluster is a candidate column.
+The examples of a cluster are marked with [[...]] inside the turn they come from.
+Give every cluster ONE name: a short snake_case attribute name (for example graduation_year), or "not_attribute" for noise
+(yes, ok, thanks, booking words, values that a database would not store).
+Use role-specific names: values that play different roles (where something starts and where it ends, the earliest and the latest
+time allowed) get different names. Clusters that hold the same kind of value with the same role get exactly the same name.
+
+Worked examples (other domain):
+
+Clusters (entity R1, a car rental):
+- R1#0 values: [[Main Street branch]], [[airport desk]], [[north depot]]  (in: "I'll pick it up at the [[airport desk]]")
+- R1#1 values: [[airport desk]], [[Main Street branch]]  (in: "I'll drop it off at [[Main Street branch]] on Friday")
+- R1#2 values: [[$39 a day]], [[$52 per day]], [[45 dollars daily]]
+- R1#3 values: [[sure]], [[sounds good]], [[thanks]]
+Answer:
+{"R1#0": "pickup_branch", "R1#1": "return_branch", "R1#2": "daily_rate", "R1#3": "not_attribute"}
+Why: R1#0 and R1#1 share values but play two roles (where the car is taken vs where it is brought back), so each role gets its own
+name. R1#3 is chat, not data.
+
+Clusters (entity C1, a car):
+- C1#0 values: [[compact]], [[SUV]], [[minivan]]
+- C1#1 values: [[Corolla]], [[Model 3]], [[Civic]]
+- C1#2 values: [[automatic]], [[manual]], [[stick shift]]
+Answer:
+{"C1#0": "car_class", "C1#1": "car_model", "C1#2": "transmission"}
+Why: each cluster is one kind of value, so each gets one short snake_case name. "stick shift" is another way to say "manual", so it
+stays in transmission.
+
+Entity E1: batch 1 of 1 (2 clusters in all). Other entities, for context:
+Other entities (id, top values of their 3 biggest clusters):
+- E0: 11:30, 13:06, 16:15; sunday, friday, monday; cambridge, cambridge towninfo centre
+- E2: centre, centre of town, centre area; cb23bu, cb17gx, cb18dw; 01223307402, 01223314960, 01223333516
+- E3: moderately priced, moderate price range, expensive; restaurant, j restaurant, danish restaurant; centre, city centre, center of town
+- E4: 14:45, 19:15, 06:45; 07048450899, 07128258422, 07267142867; restaurant, hotel, j restaurant
+
+### E1#col6  (mentions 30, distinct values 14)
+Examples:
+- E1#col6:0 [user] previous turn, system: Well what area are you interested in? | turn: I need a [[guesthouse]], including free parking. It should have a 4 star rating on Friday. Can I get the phone number and address?
+- E1#col6:1 [user] previous turn, system: Your taxi was booked! The car type will be blue ford and the contact number is 07646890093. | turn: Thanks, I think that's all I need. Could you just confirm whether the Allenbell is a [[Hotel]] or a Guest House?
+- E1#col6:2 [system] previous turn, user: My party will consist of 5 people. May I please get a reference number? | turn: Your booking at the [[Allenbell]] was successful. Your reference number is PV039AJH.
+- E1#col6:3 [system] previous turn, user: Hi, I am planning my upcoming trip and am looking for a place to stay. Can you recommend something for me? | turn: Sure, I am fond of the [[acorn guest house]] personally. Did you have a price range that you'd like to stick to?
+- E1#col6:4 [user] previous turn, system: Do you have a specific location you want to be? | turn: No, but I need free wifi and I would like a [[2 star guesthouse]] please.
+- E1#col6:5 [user] previous turn, system: The phone of Downing College is 01223334860. Do you need a place to stay? | turn: How did you know?! Yes I do! You must be a mind reader! I'd like to find [[3-star lodgings]], and I definitely DON'T want a guesthouse. Only a real hotel, please!
+- E1#col6:6 [system] previous turn, user: I am looking to stay at a guesthouse that has a 3 star rating. | turn: There are [[four three star guest houses]]. Is there an area of town that interests you the most?
+- E1#col6:7 [user] previous turn, system: Thanks, booking has been completed. | turn: Thank you. Can you give me a reference number? Also, I need to book a [[4 star guesthouse]].
+
+### E1#col20  (mentions 41, distinct values 18)
+Examples:
+- E1#col20:0 [user] previous turn, system: I'm sorry, there's not guesthouse fitting THAT description either. Do you want to try a different hotel type or something? | turn: Try either a hotel or [[guesthouse]].
+- E1#col20:1 [system] previous turn, user: Yes I'll need it for Sunday for 2 nights and 4 people. | turn: You are booked for [[2 night]] for 4 people starting Sunday at the Lensfield Hotel. Your reference # is ICM07YWC. Can I help you with anything else today?
+- E1#col20:2 [user] previous turn, system: Yes. Does it matter what part of town? There is one on the south, one on the north, and one on the west. | turn: The area doesn't matter, I just need to make sure I have a place to stay for [[4 nights]] starting Saturday.
+- E1#col20:3 [user] previous turn, system: Have we fulfilled all of your requests today? | turn: What is the price range for the [[hotel]]?
+- E1#col20:4 [system] previous turn, user: I am looking for a cheap hotel on the east. | turn: I have listings for [[3 guesthouses]] would that be okay?
+- E1#col20:5 [user] previous turn, system: Yes it is. Are you wanting to make a booking. | turn: yes, i want to book it for 8 people and [[3 nights]] starting from wednesday
+- E1#col20:6 [system] previous turn, user: How about just 1 night? | turn: Okay, you are booked at the [[bridge guest house]] for 1 night (Saturday). Your reference number is NVYYU4ML. Can I help with anything else?
+- E1#col20:7 [user] previous turn, system: Is there a particular area you would like to stay in? | turn: No, just any [[2-star hotel]] with free wifi will do.
+
+Return ONLY one JSON object, nothing before or after it: one key per cluster id (E1#col6, E1#col20) and its name as the value, like {"E1#col6": "<name>"}.

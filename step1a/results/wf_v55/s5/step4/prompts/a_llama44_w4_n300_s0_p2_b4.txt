@@ -1,0 +1,152 @@
+Below are columns found by analysing a corpus of dialogues (a kind of information, with a description, the type of its values, example values and
+counts) and the list of tables of a database design. Put every column into exactly one of the listed tables, or into "unused" when a database
+would not store it. Use only the listed names; do not add tables. Use "unused" only when the column clearly holds nothing a database would
+store.
+Return ONLY one JSON object, nothing before or after it. Shape (the ids and names here are made up): {"x:1": "table_a", "x:2": "table_b", "x:3": "unused"}
+Every column id must appear once.
+
+Worked example (other domain):
+Columns: customer_name, customer_phone, licence_number, car_model, car_class, plate_number, pickup_date, return_date, daily_rate
+Pass 1, the main things (tables): ["customer", "car", "rental"]
+Pass 2, each column to one table:
+{"customer_name": "customer", "customer_phone": "customer", "licence_number": "customer", "car_model": "car", "car_class": "car",
+ "plate_number": "car", "pickup_date": "rental", "return_date": "rental", "daily_rate": "rental"}
+
+Tables: attraction, location, train, hotel, time, restaurant, route, price
+
+Columns (20):
+== train ==
+[train:22] price num
+  values: price (share 1.00); 43 mentions in 42 dialogues
+  examples:
+    "40.4 gbp" (in: "...was successful, the total fee is 40.4 GBP payable at the station. Referenc...")
+    "52.8 gbp" (in: "...was successful, the total fee is 52.8 GBP payable at the station. Referenc...")
+    "33 gbp" (in: "...ckets on TR5933. The total fee is 33 GBP and your reference number is TL4R...")
+    "66 gbp" (in: "... was successful, the total fee is 66 GBP payable at the station . Your ref...")
+    "10.1 gbp" (in: "at 7:52. The reference number is P1C2KKFQ. Total fee is 10.1 GBP.")
+[train:23] reference number
+  values: id (share 0.94); 81 mentions in 72 dialogues
+  examples:
+    "iayfj8si" (in: "...es at 11:54. Reference number is IAYFJ8SI. Total is 102.4 GBP payable at t...")
+    "0es63ck2" (in: "... is TR2530 not 2630. Ref no is : 0ES63CK2. The total fee is 40.4 GBP payab...")
+    "0w0bqb8w" (in: "I was able to book it, reference is 0W0BQB8W.")
+    "12x27p7i" (in: "can pay this at the station. The reference number is 12X27P7I.")
+    "13gq9s3a" (in: "can pay for at the station. Your reference number is 13GQ9S3A.")
+[train:24] that particular route
+  values: text (share 1.00); 1 mentions in 1 dialogues
+  examples:
+    "that particular route" (in: "That particular route is 12.80 pounds a ticket. Anything else I can help")
+[train:25] time
+  values: time (share 0.94); 338 mentions in 120 dialogues
+  examples:
+    "king lynn" (in: "Thanks! I'm also looking for a train from Cambridge to Kings Lynn.")
+    "08:15" (in: "I need to arrive by 08:15 in Cambridge please.")
+    "13:00" (in: "I would like to leave after 13:00.")
+    "19:30" (in: "bishops stortford on Monday. I would like to leave after 19:30.")
+    "09:00" (in: "and I'd like to leave at or a little after 09:00, if possible.")
+[train:26] time int
+  values: time (share 1.00); 44 mentions in 31 dialogues
+  examples:
+    "18:45" (in: "I would like to leave on Saturday after 18:45.")
+    "18:15" (in: "just need to leave on Wednesday and should arrive by 18:15.")
+    "20:45" (in: "I need a train that leaves at 20:45 from stevenage to cambridge")
+    "12:45" (in: "new street on Saturday and I'd like to leave after 12:45.")
+    "18:24" (in: "TR5921 departs the airport at 18:24 and arrives by 18:52, does this suit your...")
+[train:27] time str
+  values: day (share 0.72); 125 mentions in 77 dialogues
+  examples:
+    "tuesday" (in: "The train should go to Cambridge on Tuesday")
+    "sunday" (in: "Sunday,can you book it for me and I need a")
+    "thursday" (in: "I'd like to arrive by 10:30 on Thursday, please.")
+    "wednesday" (in: "I would like to leave on Wednesday.")
+    "what time" (in: "There are 19 trains that day. What time do you need to leave cambridge and/or...")
+[train:28] total fee
+  values:  (share 0.00); 0 mentions in 0 dialogues
+  no examples
+[train:29] train
+  values: id (share 0.96); 109 mentions in 84 dialogues
+  examples:
+    "tr3330" (in: "TR3330 will arrive at 10:43, would that work for you?")
+    "tr9016" (in: "...ave from Cambridge Wednesday. The TR9016 departs at 21:21 and the TR6387 d...")
+    "tr5713" (in: "TR5713 leaves at 15:50 and arrives by 16:07. Will that work")
+    "tr0305" (in: "TR0305 leaves at 05:11 and arrives at 05:58. The price is")
+    "tr2515" (in: "Yes, TR2515 departs on friday at 05:21 to stevenage, would you like")
+[train:30] train id
+  values: text (share 0.58); 12 mentions in 12 dialogues
+  examples:
+    "16.60 lbs" (in: "...t Wednesday arriving at 07:27. The price is 16.60 lbs. Can I book it for you?")
+    "23:12" (in: "...16 and the trainID that departs at 2312 is TR6387. Would you like me to bo...")
+    "23:60" (in: "TR2471 leaves at 23:60. and costs 3.60 pounds. can i book for you?")
+    "2630" (in: "...rong Train Number it is TR2530 not 2630. Ref no is : 0ES63CK2. The total f...")
+    "278" (in: "There are 278 trains that leave after 11:00 on Saturday. Do you have")
+[train:31] train id str
+  values:  (share 0.00); 0 mentions in 0 dialogues
+  no examples
+[train:32] train number
+  values:  (share 0.00); 0 mentions in 0 dialogues
+  no examples
+[train:33] train options
+  values: number (share 1.00); 5 mentions in 5 dialogues
+  examples:
+    "202" (in: "There are 202 options that day! Do you know what time you want")
+    "19" (in: "You bet! I have 19 to choose from. What time do you want to arrive?")
+[train:34] travel time
+  values: text (share 0.90); 20 mentions in 14 dialogues
+  examples:
+    "travel time" (in: "yes, what is the travel time, train ID and price please per ticket")
+    "10: 32" (in: "...e train from Broxbourne leaves at 10: 32. Would you like to make a reserva...")
+    "28-minute" (in: "...TR6193, leaving at 13:40. It's a 28-minute trip, and each ticket is 8.08GB...")
+    "47 minute later" (in: "...ll leave at 18:11 and arrive 47 minutes later at 18:58. The trip will cost...")
+    "twenty-eight minute" (in: ".... Each one has a duration of twenty-eight minutes, should I book one of them?")
+== hotel ==
+[hotel:1] address
+  values: text (share 1.00); 9 mentions in 7 dialogues
+  examples:
+    "56 saint barnaba road" (in: "The address is 56 saint barnabas road.")
+    "138 perne road" (in: "...tely priced. Their address is 138 Perne Road and their phone number is 012...")
+    "52 gilbert road" (in: "...great choice. It's located at 52 gilbert road, cb43pe. Would you like me t...")
+    "53 roseford road" (in: "...is cb22ha and the address is 53 roseford road. Would you like me to book i...")
+    "53-57 lensfield road" (in: "The Lensfield Hotel at 53-57 lensfield road is a fabulous 3 star hotel that o...")
+[hotel:2] amenities
+  values: text (share 1.00); 3 mentions in 2 dialogues
+  examples:
+    "a and b guest house" (in: "A and B guest house might fit your needs. Would you like me to book")
+    "a & b guesthouse" (in: "...ights starting Friday at the A & B guesthouse. Your reference number is AN...")
+[hotel:3] arrival day
+  values: text (share 1.00); 6 mentions in 6 dialogues
+  examples:
+    "2 or 3 night" (in: "...r hotel in the south with free parking for 2 or 3 nights Sunday for 6 people?")
+    "fewer night" (in: "...r hotel. Would you like to try fewer nights or perhaps a different arrival...")
+    "for 5 night" (in: "Please do, for 1 person, for 5 nights, starting Thursday.")
+    "how many night" (in: "The Express by Holiday Inn Cambridge will fit your needs. How many nights?")
+    "price per night" (in: "book it for me. By the way, what is the price per night?")
+[hotel:4] check in time
+  values: time (share 1.00); 3 mentions in 2 dialogues
+  examples:
+    "05:30" (in: "i would like to check in on monday at 5:30")
+    "16:00" (in: "...e book reservation for 2 people at 16:00 on Friday. Send me the reference ...")
+    "17:30" (in: "monday and I actually meant 17:30 and for 6 people. Sorry, things are hectic ...")
+[hotel:5] date
+  values: day (share 0.95); 37 mentions in 22 dialogues
+  examples:
+    "sunday" (in: "Will you try Sunday arrival?")
+    "monday" (in: "...people for three nights, starting Monday, at Finches Bed and Breakfast. Re...")
+    "same day" (in: "Yes, for 2 nights for 5 people on the same day")
+[hotel:6] day
+  values: text (share 0.57); 28 mentions in 23 dialogues
+  examples:
+    "thursday" (in: "from Thursday.")
+    "how many day" (in: "I have begun a booking for you at Avalon. How many days will you be staying?")
+    "another day" (in: "...the booking was unsuccessful. Can you book for another day or a shorter stay?")
+    "different day" (in: "...om for 5 nights starting Monday. How about a different day or a shorter stay?")
+    "arrival day" (in: "you like to try fewer nights or perhaps a different arrival day?")
+[hotel:7] day of week
+  values: day (share 0.89); 73 mentions in 56 dialogues
+  examples:
+    "wednesday" (in: "book it for 5 people and 5 nights starting from wednesday.")
+    "friday" (in: "I would like to book one starting Friday.")
+    "tuesday" (in: "Allenbell sounds perfect. Can you book it for me for tuesday?")
+    "saturday" (in: "I need a reservation for 4 nights starting Saturday.")
+    "what day" (in: "That shouldn't be a problem. What day would you like to begin your stay?")
+
+Return the JSON object now.

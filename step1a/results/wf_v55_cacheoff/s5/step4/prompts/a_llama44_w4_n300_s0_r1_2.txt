@@ -1,0 +1,201 @@
+Below are two tables of a relational database design, each with its columns. Decide whether reference and time are linked, and which way. Answer with
+exactly one of:
+- "none": no direct link (they meet at most through a third table)
+- "reference -> time": one reference row has many time rows (each time row refers to one reference row)
+- "time -> reference": one time row has many reference rows (each reference row refers to one time row)
+- "many_to_many": a reference row can go with many time rows and the other way round
+Do not invent a link that the columns do not support.
+Return ONLY one JSON object, nothing before or after it. Shape: {"link": "none"}
+
+Worked example (other domain):
+Columns: customer_name, customer_phone, licence_number, car_model, car_class, plate_number, pickup_date, return_date, daily_rate
+Links (one question per pair):
+- customer and car: none (they meet only through a rental)
+- customer and rental: customer -> rental (one customer has many rentals)
+- car and rental: car -> rental (one car has many rentals)
+
+
+Table reference (one row = one reference), 28 columns (the 25 with most mentions shown):
+[attraction:2] admission fee
+  values: text (share 1.00); 8 mentions in 7 dialogues
+  examples:
+    "entrance fee" (in: "Do you have any information on their entrance fees?")
+    "amount of the entrance fee" (in: ".... Please provide the address and amount of the entrance fee so I can prepare.")
+[attraction:4] attraction
+  values: text (share 1.00); 7 mentions in 5 dialogues
+  examples:
+    "all saint church" (in: "You should check out All Saints Church. It has great architecture and free en...")
+    "grande arcade" (in: "...ode cb23bj, address unit su43, grande arcade, saint andrews street. It is ...")
+[attraction:5] attraction name
+  values: text (share 1.00); 62 mentions in 37 dialogues
+  examples:
+    "ballare" (in: "...t nightclubs in that area. Might I suggest Ballare. Would you like more info?")
+    "abbey pool" (in: "Yes there is the abbey pool and astroturf pitch would you like their address?")
+[attraction:6] attraction str
+  values: text (share 1.00); 8 mentions in 4 dialogues
+  examples:
+    "cambridge art theatre" (in: "The address of the Cambridge Arts Theatre is 6 Saint Edward's Passage, postco...")
+    "cambridge belfry" (in: "cb236bw Is the postcode for the Cambridge Belfry. Do you need to book this ho...")
+[attraction:7] attraction type
+  values: text (share 1.00); 14 mentions in 11 dialogues
+  examples:
+    "college" (in: "to go in the centre area. I am looking for college.")
+    "attraction" (in: "Sorry, parking isn't something that is mentioned for attractions.")
+[attraction:8] booking reference
+  values: text (share 1.00); 1 mentions in 1 dialogues
+  examples:
+    "archway house" (in: "You are booked at Archway House. Your reference number is 2G8LC07R. Camboats ...")
+[attraction:9] business address
+  values: text (share 1.00); 4 mentions in 3 dialogues
+  examples:
+    "11 pea hill city centre" (in: "sure no problem. Address is 11 Peas Hill City Centre and phone number is 0122...")
+    "hotel felix whitehouse lane" (in: "There address is Hotel Felix Whitehouse Lane Huntingdon Road postcode cb30lx....")
+[attraction:10] cinema name
+  values: text (share 1.00); 4 mentions in 4 dialogues
+  examples:
+    "fulbourn" (in: "cb13ew and gallery at twelve a high street is at fulbourn,cb15dh")
+    "the cineworld cinema" (in: "The cineworld cinema is the place!")
+[attraction:11] college name
+  values: text (share 1.00); 7 mentions in 6 dialogues
+  examples:
+    "christ college" (in: "Christ college. What would you like to know?")
+    "christ's college" (in: "Yes, Christ's College is on Saint Andrew's Street and the post code is")
+[attraction:12] college name apostrophe
+  values: text (share 1.00); 3 mentions in 2 dialogues
+  examples:
+    "christ" (in: "I honestly recommend visiting a famous college such as Christs or Magdalene.")
+    "corpus christi" (in: "Most are free, but Corpus Christi has a 2 pound fee, Saint John's has a 2.50")
+[attraction:13] college name lower
+  values: text (share 1.00); 2 mentions in 2 dialogues
+  examples:
+    "churchill college" (in: "How about Churchill College?")
+    "famous college" (in: "Yes I have many famous colleges to visit and most of them are free. Would you")
+[attraction:14] college noun
+  values: text (share 1.00); 1 mentions in 1 dialogues
+  examples:
+    "churchill college" (in: "There are five colleges in the west. I recommend churchill college.")
+[attraction:15] college proper
+  values: text (share 1.00); 2 mentions in 2 dialogues
+  examples:
+    "college" (in: "There are 13 places, colleges, entertainment, and museums")
+[attraction:17] entrance fee
+  values: text (share 1.00); 10 mentions in 10 dialogues
+  examples:
+    "free admission" (in: "...ology at University of Cambridge, Downing Street. It even has free admission!")
+    "free" (in: "street , post code cb21dq. You can visit them for free! Anything else you need?")
+[attraction:18] establishment
+  values: text (share 1.00); 3 mentions in 2 dialogues
+  examples:
+    "hospital" (in: "me what the phone number and post code for the hospital is?")
+[attraction:28] num str
+  values: price (share 1.00); 9 mentions in 9 dialogues
+  examples:
+    "5 pound" (in: "yard. The phone number is 01223364222. The entrance fee is 5 pounds.")
+    "2 pound" (in: "It's the architecture type and there is a 2 pound entrance fee.")
+[attraction:30] number of attractions
+  values: number (share 1.00); 5 mentions in 5 dialogues
+  examples:
+    "11" (in: "Sure, we have 11 museums in the centre area, a few are broughton house")
+    "25" (in: "There are 25 possible attractions in the requested area. Are you looking for")
+[attraction:31] number of museums
+  values: number (share 1.00); 8 mentions in 7 dialogues
+  examples:
+    "1 theatre" (in: "...tre's in the centre of town and one theatre on the south side. Do you have...")
+    "13 college" (in: "There are 13 colleges in the center of town. Does entrance fee matter to")
+[attraction:33] phone number
+  values: number (share 0.91); 44 mentions in 42 dialogues
+  examples:
+    "01223314960" (in: "...e entrance. Their phone number is 01223314960. May I help find anything else?")
+    "01223245151" (in: "Sure, the telephone number is 01223245151 and the post code is CB20QQ.")
+[attraction:34] postcode
+  values: id (share 0.95); 56 mentions in 48 dialogues
+  examples:
+    "cb23bu" (in: "is on Saint Andrew's Street and the post code is cb23bu. It's free admission.")
+    "cb11ln" (in: "Is the cb11ln the postcode?")
+[taxi:19] reference number
+  values: id (share 1.00); 5 mentions in 5 dialogues
+  examples:
+    "ddlkgevp" (in: "will be reserved for 15 minutes. Reference number is : DDLKGEVP.")
+    "gue0lwwa" (in: "Your reference number is GUE0LWWA")
+[restaurant:18] number of options
+  values: number (share 1.00); 5 mentions in 4 dialogues
+  examples:
+    "13 college" (in: "I have 13 colleges available in the centre. Did yo have one particular in")
+    "10 choice" (in: "There are 10 choices and we have cheap, moderate and expensive options, any p...")
+[restaurant:19] phone number
+  values: text (share 0.86); 7 mentions in 6 dialogues
+  examples:
+    "cherry hinton" (in: "...It's address is 43 High Street Cherry Hinton Cherry Hinton, their postcode...")
+    "01223" (in: "01223 308871 Will that be all?")
+[restaurant:20] postcode
+  values: number (share 0.56); 63 mentions in 44 dialogues
+  examples:
+    "01223367660" (in: "...xpensive. Their phone number is 01223367660. Would you like me to book for...")
+    "01223227330" (in: "Sure! Their number is 01223227330.")
+[restaurant:23] reference number
+  values: id (share 0.98); 83 mentions in 78 dialogues
+  examples:
+    "0eg8ewwr" (in: "Franky and Bennys. The reference number for your train is 0EG8EWWR.")
+    "0ud63qc0" (in: "...minutes. The reference number is 0UD63QC0. Can I assist you with anything ...")
+
+Table time (one row = one time), 12 columns:
+[taxi:3] arrival time
+  values: text (share 1.00); 1 mentions in 1 dialogues
+  examples:
+    "4 king parade" (in: "...ike to arrive by 17:45 to the 4 Kings Parade. Pick us up at the Alpha-Mino...")
+[taxi:9] day of week
+  values: day (share 1.00); 3 mentions in 3 dialogues
+  examples:
+    "friday" (in: "you book me a table for 4 at 16:15 on Friday?")
+    "monday" (in: "book a table at Taj Tandoori for 6 people on Monday at 17:30")
+[taxi:21] time
+  values: time (share 0.53); 19 mentions in 16 dialogues
+  examples:
+    "what time" (in: "Where would you like to go and what time would you like to travel?")
+    "17:45" (in: "...e from downing college to pizza express by 17:45. can you set that up for me?")
+[taxi:22] time str
+  values: time (share 0.88); 52 mentions in 42 dialogues
+  examples:
+    "booked time" (in: "I just need to be at the restaurant by the booked time.")
+    "13:30" (in: "a taxi to and from the hotel that leaves by 13:30.")
+[train:2] day of week
+  values: text (share 1.00); 23 mentions in 22 dialogues
+  examples:
+    "what day" (in: "What day would you like to travel by train?")
+    "which day" (in: "I need to know where you are departing from and which day.")
+[restaurant:8] date
+  values: day (share 1.00); 108 mentions in 74 dialogues
+  examples:
+    "wednesday" (in: "...d like to book for 5 at 13:00 on Wednesday as well. I will also need the r...")
+    "thursday" (in: "How about the North? Can I get a table there Thursday at 16:30 for 7?")
+[restaurant:9] date int
+  values: time (share 1.00); 45 mentions in 33 dialogues
+  examples:
+    "16:30" (in: "the North? Can I get a table there Thursday at 16:30 for 7?")
+    "14:15" (in: "I'd like to book 4 people at 14:15 on Friday.")
+[restaurant:10] day of week
+  values: text (share 1.00); 14 mentions in 12 dialogues
+  examples:
+    "same day" (in: "...nt in the west that serves Persian for the same day and party as well please.")
+    "another day" (in: "book you for that time. Would you like to try another day or another time slot?")
+[restaurant:32] time
+  values: text (share 0.84); 56 mentions in 46 dialogues
+  examples:
+    "table" (in: "Yes I have three. When would you like the table reserved for and for how many?")
+    "3 people" (in: "...I need a reservation for Friday, 3 people at 13:45. Please include the ref...")
+[restaurant:33] time int
+  values: time (share 1.00); 73 mentions in 44 dialogues
+  examples:
+    "12:45" (in: "I would like a reservation for 2 at 12:45 please.")
+    "13:30" (in: "me a table there for Thursday for 8 people at 13:30 please.")
+[restaurant:34] time minutes
+  values: duration (share 1.00); 32 mentions in 32 dialogues
+  examples:
+    "15 minute" (in: "...t Panahar has been reserved for 15 minutes starting at 15:15 on Sunday. Yo...")
+[restaurant:35] time str
+  values: time (share 0.53); 17 mentions in 15 dialogues
+  examples:
+    "13:15" (in: "suggest. I need to book a table for 1 at 13:15 on Tuesday.")
+    "what day" (in: "What day would you like to dine on ?")
+
+Return the JSON object now.

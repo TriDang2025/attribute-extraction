@@ -1,0 +1,32 @@
+Below is one table of a relational database design, with its columns.
+Choose its primary key: the id of the one column whose value is different for every row, or "new" when no column can do this; then give the name
+of the new key column in new_id_name (use "" when the primary key is an existing column).
+For the primary key use a natural key when one exists: a column whose value is different for every row, such as a unique name or code of the thing. Use "new" only when no column can do this.
+Return ONLY one JSON object, nothing before or after it. Shape (the names and ids here are made up): {"primary_key": "new", "new_id_name": "name id"}
+
+Worked example (other domain):
+Columns: customer_name, customer_phone, licence_number, car_model, car_class, plate_number, pickup_date, return_date, daily_rate
+Keys (one table at a time):
+- customer: primary key licence_number
+- car: primary key plate_number
+- rental: new key rental_id; foreign keys licence_number -> customer, plate_number -> car
+
+
+Table restaurant_location (one row = one restaurant_location), 3 columns:
+[restaurant:1] address
+  values: text (share 1.00); 40 mentions in 34 dialogues
+  examples:
+    "68 histon road" (in: "...is tandoori palace located at 68 Histon Road Chesterton. Would you like a ...")
+    "01223 362525" (in: "...e range. their phone number is 01223 362525 and they are located at Thomps...")
+[restaurant:2] address str
+  values: text (share 1.00); 3 mentions in 3 dialogues
+  examples:
+    "64 cherry hinton road" (in: "...ndoori which is located on 64 Cherry Hinton Road. Would you like me to boo...")
+    "83 regent street" (in: "the address is 83 Regent Street, postcode is C.B 2, 1 A.W.")
+[restaurant:30] street name
+  values: text (share 1.00); 7 mentions in 7 dialogues
+  examples:
+    "regent street" (in: "The address is regent street and there is no entry fee.")
+    "regent street city centre" (in: "...598 , they are loated at Regent Street City Centre, and there post code is...")
+
+Return the JSON object now.

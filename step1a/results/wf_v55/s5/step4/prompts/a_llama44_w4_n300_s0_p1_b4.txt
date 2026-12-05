@@ -1,0 +1,65 @@
+Below are the columns found by analysing a corpus of dialogues. Each column is a kind of information that people give in the dialogues, with a
+description, the type of its values, a few example values (each with a short piece of text around it) and counts. The columns were found under
+1 headings; a heading may be wrong.
+Keep every column that holds real information in a group, also when it is flagged as a possible duplicate or the checker doubts it; list a column as unused only when it clearly holds nothing a database would store. Some columns describe a thing itself (its lasting properties, such as its name or size); others describe an event or a transaction that involves the thing (such as a request, a reservation, an order or a loan, with its own time, quantity or reference code). Put such columns in separate groups, one per kind of event or transaction, apart from the columns of the thing it involves.
+Task: list the main things (tables) that a relational database for these columns needs. Give each table a short lower-case name (words joined by
+"_"). Give between 1 and 8 names, no two the same. A table holds several columns about the same thing or event; do not make one table per column.
+Return ONLY one JSON object, nothing before or after it. Shape (the names here are made up): {"tables": ["name_1", "name_2"]}
+
+Worked example (other domain):
+Columns: customer_name, customer_phone, licence_number, car_model, car_class, plate_number, pickup_date, return_date, daily_rate
+Pass 1, the main things (tables): ["customer", "car", "rental"]
+
+Columns (9):
+== restaurant ==
+[restaurant:28] restaurant name snake
+  values: text (share 1.00); 5 mentions in 3 dialogues
+  examples:
+    "curry prince" (in: "Okay, I've booked a table at the Curry Prince for you. The reference number i...")
+[restaurant:29] restaurant name title
+  values:  (share 0.00); 0 mentions in 0 dialogues
+  no examples
+[restaurant:30] street name
+  values: text (share 1.00); 7 mentions in 7 dialogues
+  examples:
+    "regent street" (in: "The address is regent street and there is no entry fee.")
+    "regent street city centre" (in: "...598 , they are loated at Regent Street City Centre, and there post code is...")
+[restaurant:31] table
+  values: text (share 1.00); 1 mentions in 1 dialogues
+  examples:
+    "your table" (in: "Your table was booked. Your reference number is 42XEDGDF. Is there anything")
+[restaurant:32] time
+  values: text (share 0.84); 56 mentions in 46 dialogues
+  examples:
+    "table" (in: "Yes I have three. When would you like the table reserved for and for how many?")
+    "3 people" (in: "...I need a reservation for Friday, 3 people at 13:45. Please include the ref...")
+    "13:30" (in: "...able to book either restaurant for 1330 on Tuesday either. Would you consi...")
+    "14:30" (in: "...ry booking for both restaurants at 1430 were unsuccessful would you like t...")
+    "night" (in: "am also looking for a place to dine for the night. Do you have any suggestions?")
+[restaurant:33] time int
+  values: time (share 1.00); 73 mentions in 44 dialogues
+  examples:
+    "12:45" (in: "I would like a reservation for 2 at 12:45 please.")
+    "13:30" (in: "me a table there for Thursday for 8 people at 13:30 please.")
+    "12:00" (in: "I want to book a table for 1 person at 12:00 on Sunday.")
+    "12:15" (in: "Can you make a reservation for 6 people at 12:15 on wednesday?")
+    "15:00" (in: "restaurant, I would like to book for 7 people at 15:00 on monday if possible.")
+[restaurant:34] time minutes
+  values: duration (share 1.00); 32 mentions in 32 dialogues
+  examples:
+    "15 minute" (in: "...t Panahar has been reserved for 15 minutes starting at 15:15 on Sunday. Yo...")
+[restaurant:35] time str
+  values: time (share 0.53); 17 mentions in 15 dialogues
+  examples:
+    "13:15" (in: "suggest. I need to book a table for 1 at 13:15 on Tuesday.")
+    "what day" (in: "What day would you like to dine on ?")
+    "13:45" (in: "...eservation for Friday, 3 people at 13:45. Please include the reference num...")
+    "03:15" (in: "...r people at the Tandoori Palace at 3:15 on Wednesday. Is there anything el...")
+    "10 o'clock" (in: "would like to arrive at the restaurant no later than ten o'clock a.m.")
+[restaurant:36] venue name
+  values: text (share 1.00); 14 mentions in 12 dialogues
+  examples:
+    "chesterton" (in: "...alace located at 68 Histon Road Chesterton. Would you like a reservation a...")
+    "fen ditton" (in: "...l which both serve indian food. And pizza hut fen ditton serves italian food.")
+
+Return the JSON object now.

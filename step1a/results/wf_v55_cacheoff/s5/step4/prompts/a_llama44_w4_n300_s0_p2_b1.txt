@@ -1,0 +1,135 @@
+Below are columns found by analysing a corpus of dialogues (a kind of information, with a description, the type of its values, example values and
+counts) and the list of tables of a database design. Put every column into exactly one of the listed tables, or into "unused" when a database
+would not store it. Use only the listed names; do not add tables. Use "unused" only when the column clearly holds nothing a database would
+store.
+Return ONLY one JSON object, nothing before or after it. Shape (the ids and names here are made up): {"x:1": "table_a", "x:2": "table_b", "x:3": "unused"}
+Every column id must appear once.
+
+Worked example (other domain):
+Columns: customer_name, customer_phone, licence_number, car_model, car_class, plate_number, pickup_date, return_date, daily_rate
+Pass 1, the main things (tables): ["customer", "car", "rental"]
+Pass 2, each column to one table:
+{"customer_name": "customer", "customer_phone": "customer", "licence_number": "customer", "car_model": "car", "car_class": "car",
+ "plate_number": "car", "pickup_date": "rental", "return_date": "rental", "daily_rate": "rental"}
+
+Tables: location, reference, time, restaurant_name, train, hotel, restaurant_price, restaurant_location
+
+Columns (20):
+== attraction ==
+[attraction:21] location abbr
+  values: text (share 1.00); 1 mentions in 1 dialogues
+  examples:
+    "west cambridge" (in: "Hi, what are some fun attractions in west Cambridge?")
+[attraction:22] location address
+  values: text (share 1.00); 10 mentions in 7 dialogues
+  examples:
+    "cherry hinton hall and ground" (in: "Cherry Hinton hall and grounds is on the east part of town.")
+    "cherry hinton road" (in: "...ed at Cherry Hinton Hall on Cherry Hinton Road. Their phone number is 0122...")
+    "cherry hinton" (in: "Cambridge Leisure Park Clifton Way Cherry Hinton 01223 244277")
+    "cherry hinton hall" (in: "...f town. They are located at Cherry Hinton Hall on Cherry Hinton Road. Thei...")
+    "storey's way" (in: "They are located on Storey's Way. Thier phone number is 01223336233. Can I he...")
+[attraction:23] location name
+  values: text (share 1.00); 3 mentions in 2 dialogues
+  examples:
+    "cherry hinton water play" (in: "I am looking for information about the the Cherry Hinton Water Play")
+    "cherry hinton water play park" (in: "Cherry Hinton Water Play park in the east is an excellent place to keep cool")
+[attraction:24] location phone number
+  values: text (share 1.00); 1 mentions in 1 dialogues
+  examples:
+    "parkside pool" (in: "...nterest you. Or if you want to exercise, Parkside Pools would be a fun venue.")
+[attraction:25] location str
+  values: text (share 1.00); 60 mentions in 33 dialogues
+  examples:
+    "museum" (in: "...s to do and places to go such as, museum's, nightclubs, parks and restaura...")
+    "nightclub" (in: "... to do and places to go such as, museum's, nightclubs, parks and restaurants.")
+    "theatre" (in: "I'm looking for a theatre in any part of the city. Can you recommend one?")
+    "cinema" (in: "I need a cinema to go to in the south.")
+    "hotel" (in: "How can I help you? I can assist with attractions, hotels, taxis, and more.")
+[attraction:26] museum name
+  values: text (share 1.00); 13 mentions in 9 dialogues
+  examples:
+    "the broughton house gallery" (in: "the broughton house gallery is a museum located in the centre.")
+    "broughton house gallery" (in: "I'm looking for information on Broughton house gallery.")
+    "castle gallery" (in: "...he Centre. I would recommend Castle Galleries, phone number 01223307402, p...")
+    "kettle" (in: "There's 7 one of my favorites is kettle's yard on castle street it has free a...")
+    "cafe jello gallery" (in: "how about cafe jello gallery? it's gotten great reviews.")
+[attraction:27] nightclub location
+  values: text (share 1.00); 5 mentions in 2 dialogues
+  examples:
+    "club salsa" (in: "I am looking for an attraction named Club Salsa.")
+[attraction:28] num str
+  values: price (share 1.00); 9 mentions in 9 dialogues
+  examples:
+    "5 pound" (in: "yard. The phone number is 01223364222. The entrance fee is 5 pounds.")
+    "2 pound" (in: "It's the architecture type and there is a 2 pound entrance fee.")
+    "4 pound" (in: "...e is cb21jf and has an entrance fee of 4 pounds. will there be anything else?")
+[attraction:29] number
+  values: text (share 1.00); 1 mentions in 1 dialogues
+  examples:
+    "boat attraction" (in: "...s, and museums, we also have boat attractions, nightclubs, and theatres in...")
+[attraction:30] number of attractions
+  values: number (share 1.00); 5 mentions in 5 dialogues
+  examples:
+    "11" (in: "Sure, we have 11 museums in the centre area, a few are broughton house")
+    "25" (in: "There are 25 possible attractions in the requested area. Are you looking for")
+    "5" (in: "There are 5 different nightclubs here in Cambridge. Do you have a specific")
+    "55" (in: "Sure, there are 55 attractions in the city centre. Anything specific you'd like?")
+    "7" (in: "There's 7 one of my favorites is kettle's yard on castle street")
+[attraction:31] number of museums
+  values: number (share 1.00); 8 mentions in 7 dialogues
+  examples:
+    "1 theatre" (in: "...tre's in the centre of town and one theatre on the south side. Do you have...")
+    "13 college" (in: "There are 13 colleges in the center of town. Does entrance fee matter to")
+    "23 museum" (in: "There are 23 museums in Cambridge, would you like to know of any in")
+    "3 night" (in: "3 nights starting on Saturday, can I get the reference number as")
+    "4" (in: "There are five theatres in town, four in the centre and one in the south side...")
+[attraction:32] other
+  values: text (share 1.00); 6 mentions in 5 dialogues
+  examples:
+    "park" (in: "type are you looking for a church,or swimming or a park ?")
+    "swimming" (in: "centre of town,what type are you looking for a church,or swimming or a park ?")
+[attraction:33] phone number
+  values: number (share 0.91); 44 mentions in 42 dialogues
+  examples:
+    "01223314960" (in: "...e entrance. Their phone number is 01223314960. May I help find anything else?")
+    "01223245151" (in: "Sure, the telephone number is 01223245151 and the post code is CB20QQ.")
+    "01223357708" (in: "... Primavera. The phone number is 01223357708. It is at 10 King's Parade and...")
+    "01223364222" (in: "...ns, lion yard. The phone number is 01223364222. The entrance fee is 5 pounds.")
+    "01223420060" (in: "The phone number is 01223420060 and the post code is cb46az.")
+[attraction:34] postcode
+  values: id (share 0.95); 56 mentions in 48 dialogues
+  examples:
+    "cb23bu" (in: "is on Saint Andrew's Street and the post code is cb23bu. It's free admission.")
+    "cb11ln" (in: "Is the cb11ln the postcode?")
+    "cb18dw" (in: "price is uknown at this time, and the postcode is cb18dw.")
+    "cb21sj" (in: "It is at 10 King's Parade and the postcode is cb21sj.")
+    "cb23pq" (in: "... 01223350914, and their postcode is cb23pq. Do you need any more information?")
+[attraction:35] stay duration
+  values: day (share 1.00); 1 mentions in 1 dialogues
+  examples:
+    "saturday" (in: "3 nights starting on Saturday, can I get the reference number as well? We")
+[attraction:36] street address
+  values: text (share 1.00); 6 mentions in 5 dialogues
+  examples:
+    "their phone number" (in: "Something located in the city centre. Also may I have their phone number?")
+[attraction:37] swimming pool
+  values: text (share 1.00); 4 mentions in 3 dialogues
+  examples:
+    "swimming pool" (in: "Well, maybe try a swimming pool. That might be better.")
+    "parkside pool" (in: "Parkside pools is available, address gonville place, postal cb11ly, prices va...")
+== taxi ==
+[taxi:1] address
+  values: text (share 1.00); 2 mentions in 1 dialogues
+  examples:
+    "20 milton road" (in: "The address is 20 Milton Road Chesterton and the phone number is 01223 351707.")
+    "chesterton" (in: "The address is 20 Milton Road Chesterton and the phone number is 01223 351707.")
+[taxi:2] architectural sight
+  values: text (share 1.00); 1 mentions in 1 dialogues
+  examples:
+    "architectural sight" (in: "...ight. I forgot to select an architectural sight that I wanted to visit. Co...")
+[taxi:3] arrival time
+  values: text (share 1.00); 1 mentions in 1 dialogues
+  examples:
+    "4 king parade" (in: "...ike to arrive by 17:45 to the 4 Kings Parade. Pick us up at the Alpha-Mino...")
+
+Return the JSON object now.

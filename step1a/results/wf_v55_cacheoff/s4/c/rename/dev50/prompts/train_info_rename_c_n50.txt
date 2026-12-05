@@ -1,0 +1,111 @@
+Below are clusters of values taken from the dialogue turns of one entity (a candidate table). Each cluster is a candidate column.
+The examples of a cluster are marked with [[...]] inside the turn they come from.
+Give every cluster ONE name: a short snake_case attribute name (for example graduation_year), or "not_attribute" for noise
+(yes, ok, thanks, booking words, values that a database would not store).
+Use role-specific names: values that play different roles (where something starts and where it ends, the earliest and the latest
+time allowed) get different names. Clusters that hold the same kind of value with the same role get exactly the same name.
+
+Worked examples (other domain):
+
+Clusters (entity R1, a car rental):
+- R1#0 values: [[Main Street branch]], [[airport desk]], [[north depot]]  (in: "I'll pick it up at the [[airport desk]]")
+- R1#1 values: [[airport desk]], [[Main Street branch]]  (in: "I'll drop it off at [[Main Street branch]] on Friday")
+- R1#2 values: [[$39 a day]], [[$52 per day]], [[45 dollars daily]]
+- R1#3 values: [[sure]], [[sounds good]], [[thanks]]
+Answer:
+{"R1#0": "pickup_branch", "R1#1": "return_branch", "R1#2": "daily_rate", "R1#3": "not_attribute"}
+Why: R1#0 and R1#1 share values but play two roles (where the car is taken vs where it is brought back), so each role gets its own
+name. R1#3 is chat, not data.
+
+Clusters (entity C1, a car):
+- C1#0 values: [[compact]], [[SUV]], [[minivan]]
+- C1#1 values: [[Corolla]], [[Model 3]], [[Civic]]
+- C1#2 values: [[automatic]], [[manual]], [[stick shift]]
+Answer:
+{"C1#0": "car_class", "C1#1": "car_model", "C1#2": "transmission"}
+Why: each cluster is one kind of value, so each gets one short snake_case name. "stick shift" is another way to say "manual", so it
+stays in transmission.
+
+Entity E1: batch 1 of 1 (5 clusters in all). Other entities, for context:
+Other entities (id, top values of their 3 biggest clusters):
+- E0: guesthouse, hotel, ashley hotel; 3 night, 4 night, 2 night; monday, wednesday, friday
+- E2: 15:15, 18:00, 10:00; city centre, centre, centre area; expensive, moderately priced, expensive price range
+- E3: centre of town, town, centre area; cambridge, cambridge leisure park, cambridge art theatre; museum, theatre, church
+- E4: cambridge towninfo centre; pu74excq; all saint church
+
+### E1#col2  (mentions 13, distinct values 6)
+Examples:
+- E1#col2:0 [user] previous turn, system: Unfortunately there are no trains that leave at this time. | turn: What are the other 4 times of departure for [[Saturday]]. I'll need bookings for 5 people and a reference number.
+- E1#col2:1 [system] previous turn, user: Yes, we will be coming from bishops stortford on Monday. I would like to leave after 19:30. | turn: Their is a train that leaves [[Monday]] at 21:29. it costs 10.10 pounds and it's a 38 minute trip. Would you like me to book that for you?
+- E1#col2:2 [user] previous turn, system: Hi there, let's start with the train arrival, where would you be travelling from? | turn: I am looking for a train that will depart from Norwich on [[Sunday]]
+- E1#col2:3 [user] previous turn, system: It is a park. | turn: Thanks I'm also looking for a train that leaves on [[Thursday]].
+- E1#col2:4 [user] turn: I am looking for a train that leaves on [[Friday]] and goes to cambidge
+- E1#col2:5 [user] previous turn, system: Booking was successful. Reference number is : FC2BDIC9. | turn: I also need a train on [[Wednesday]], leaving from Kings Lynn.
+- E1#col2:6 [user] previous turn, system: Certainly. They're at 4 - 6 Rose Crescent. Their number is 01223464550. I can help you book a table if you'd like. Or is there anything else you need? | turn: I could use your help finding a train for [[Saturday]] that leaves after 11:00.
+- E1#col2:7 [user] previous turn, system: My personal favorite is the Museum of Archaeology and Anthropology at University of Cambridge, Downing Street. It even has free admission! | turn: I'll check that out. Can you also find me a train for [[Monday]] I'm leaving leicester?
+Short contexts (the value is in [ ]):
+- "Their is a train that leaves [Monday] at 21:29. ..."
+- "I also need a train on [Wednesday] , leaving from ..."
+- "... Are there any trains on [Saturday] that leave at ..."
+
+### E1#col3  (mentions 23, distinct values 8)
+Examples:
+- E1#col3:0 [system] previous turn, user: I want to depart from Cambridge by train. | turn: I can help with that, [[what day]] are you looking to depart on?
+- E1#col3:1 [user] previous turn, system: I only have trains that leave at 20:24 and later on a Friday from Stansted airport. Will this time and day work for you? | turn: I'm actually looking for something on [[Saturday]]. Are there any trains on Saturday that leave at 19:30?
+- E1#col3:2 [user] turn: I need to find a train that leaves peterborough on [[friday]].
+- E1#col3:3 [user] turn: I'm looking to book a train that goes to ely and leaves on [[sunday]] please.
+- E1#col3:4 [user] previous turn, system: What time would you like to leave or arrive by? | turn: I'd like to arrive by 10:30 on [[Thursday]], please.
+- E1#col3:5 [user] previous turn, system: i got 5 choices. what time do you want to leave? | turn: I just need to leave on [[Wednesday]] and should arrive by 18:15.
+- E1#col3:6 [user] previous turn, system: I could do that for you. Can you give me a time ? | turn: Yes, we will be coming from bishops stortford on [[Monday]]. I would like to leave after 19:30.
+- E1#col3:7 [user] previous turn, system: What day would you like to travel? | turn: I would like to leave on [[Tuesday]].
+Short contexts (the value is in [ ]):
+- "I would like to leave on [Tuesday] ."
+- "... Where are you departing from, and [what day] would you like ..."
+- "... arrive in Cambridge at 20:08 on [Friday] . ..."
+
+### E1#col4  (mentions 33, distinct values 10)
+Examples:
+- E1#col4:0 [user] previous turn, system: I have made the booking the Reference number is E6UVD9OL. Is there anything else i can help you with? | turn: Would you mind finding some info on a train into [[Cambridge]] for me?
+- E1#col4:1 [user] turn: I am looking for a train departung after 8:30 from [[Ely]].
+- E1#col4:2 [user] previous turn, system: You came to the right place! Where would you like to go? | turn: I'd like to go to Cambridge and will be departing from [[Peterborough]].
+- E1#col4:3 [user] previous turn, system: OK, what are your departure and arrival stations, and what time do you want to travel? | turn: I'd like to go to Cambridge via [[Broxbourne]]. I'd like to leave on Thursday and arrive no later than 12:00.
+- E1#col4:4 [user] previous turn, system: Most are free, but Corpus Christi has a 2 pound fee, Saint John's has a 2.50 pound fee, and Trinity has a 1 pound fee. | turn: I need a train that leaves at 20:45 from [[stevenage]] to cambridge
+- E1#col4:5 [user] previous turn, system: A guesthouse has already been booked for you. Is there anything else I can help you with today? | turn: I also need a train from [[Bishops Stafford]] to Cambridge.
+- E1#col4:6 [user] previous turn, system: I could do that for you. Can you give me a time ? | turn: Yes, we will be coming from [[bishops stortford]] on Monday. I would like to leave after 19:30.
+- E1#col4:7 [user] turn: I am traveling to Cambridge and would like to find a [[local restaurant]]. I want to arrive by train at noon.
+Short contexts (the value is in [ ]):
+- "... cost to travel to stansted from [Cambridge] ?"
+- "... book a train that goes to [ely] and leaves on ..."
+- "... and would like to find a [local restaurant] . ..."
+
+### E1#col8  (mentions 45, distinct values 5)
+Examples:
+- E1#col8:0 [user] previous turn, system: There are about 19 different train schedule for your chosen date. May i know your preferred time of departure? | turn: Sure. I'd like to leave after 09:45. I'm heading to [[Cambridge]].
+- E1#col8:1 [user] turn: While in Cambridge I want to get a train that leaves on Sunday and goes to [[stansted airport]].
+- E1#col8:2 [system] previous turn, user: I need to leave after 21:00. | turn: The TR7610 leaves at 21:21 and is a 105 minute ride to [[Leicester]]. Would you like me to book you seats?
+- E1#col8:3 [user] turn: I am looking for a train that leaves on Friday and goes to [[cambidge]]
+- E1#col8:4 [system] previous turn, user: That's all I need. Thank your for your help. | turn: I'm happy I was able to help you today. Call the [[Cambridge TownInfo centre]] whenever you like!
+- E1#col8:5 [user] previous turn, system: You came to the right place! Where would you like to go? | turn: I'd like to go to [[Cambridge]] and will be departing from Peterborough.
+- E1#col8:6 [user] previous turn, system: And where will you be heading to? | turn: I am going to [[Stansted Airport]].
+- E1#col8:7 [user] previous turn, system: Okay, what day would you like to travel and where will you be leaving from? | turn: I'll be leaving [[Leicester]] and I want to be in Cambridge by 11:30, please.
+Short contexts (the value is in [ ]):
+- "... like train TR6210 will be leaving [Leicester] at 11:09 on ..."
+- "I'd like to go to [Cambridge] via Broxbourne. ..."
+- "... after 15:45 leaves at 17:01 from [Cambridge] . ..."
+
+### E1#col21  (mentions 12, distinct values 6)
+Examples:
+- E1#col21:0 [user] previous turn, system: I have found several trains that you can use. What is your destination? | turn: The train should go to Cambridge on [[Tuesday]]
+- E1#col21:1 [user] previous turn, system: ok the address is huntingdon road in city centre, the phone # is 01223276182, and the postcode is cb30df. will there be anything else ? | turn: I am also looking for a train from Cambridge on [[Wednesday]].
+- E1#col21:2 [user] previous turn, system: On what day do you wish to depart? | turn: I need to leave cambridge on [[saturday]] arrive at stansted airport by 20:30
+- E1#col21:3 [user] previous turn, system: Sure, the phone number is 01223355017. How many days will you be staying, what day do you need to arrive, and how many people will be staying? | turn: I'm staying for [[2 days]] and it's just myself. What train can I take to depart from the stansted airport that leaves at 19:30?
+- E1#col21:4 [user] previous turn, system: The TR7213 gets you there at 06:08. Need a ticket? | turn: Maybe. I need to leave Cambridge on [[Friday]]. Will that train work?
+- E1#col21:5 [user] turn: I am interested in booking a train to cambridge for [[next tuesday]].
+- E1#col21:6 [user] turn: I'm looking for train that go to Cambridge that leaves on [[Tuesday]].
+- E1#col21:7 [user] previous turn, system: Not a problem. Where are you departing from, and what day would you like to travel? | turn: I want to leave from cambridge on [[wednesday]].
+Short contexts (the value is in [ ]):
+- "... want to leave from cambridge on [wednesday] ."
+- "... go to Cambridge that leaves on [Tuesday] ."
+- "... Birmingham new street to Cambridge on [Tuesday] after 14:45. ..."
+
+Return ONLY one JSON object, nothing before or after it: one key per cluster id (E1#col2, E1#col3, E1#col4, E1#col8, E1#col21) and its name as the value, like {"E1#col2": "<name>"}.

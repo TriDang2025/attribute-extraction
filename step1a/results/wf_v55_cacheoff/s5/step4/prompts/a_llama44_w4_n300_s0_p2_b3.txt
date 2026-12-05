@@ -1,0 +1,131 @@
+Below are columns found by analysing a corpus of dialogues (a kind of information, with a description, the type of its values, example values and
+counts) and the list of tables of a database design. Put every column into exactly one of the listed tables, or into "unused" when a database
+would not store it. Use only the listed names; do not add tables. Use "unused" only when the column clearly holds nothing a database would
+store.
+Return ONLY one JSON object, nothing before or after it. Shape (the ids and names here are made up): {"x:1": "table_a", "x:2": "table_b", "x:3": "unused"}
+Every column id must appear once.
+
+Worked example (other domain):
+Columns: customer_name, customer_phone, licence_number, car_model, car_class, plate_number, pickup_date, return_date, daily_rate
+Pass 1, the main things (tables): ["customer", "car", "rental"]
+Pass 2, each column to one table:
+{"customer_name": "customer", "customer_phone": "customer", "licence_number": "customer", "car_model": "car", "car_class": "car",
+ "plate_number": "car", "pickup_date": "rental", "return_date": "rental", "daily_rate": "rental"}
+
+Tables: location, reference, time, restaurant_name, train, hotel, restaurant_price, restaurant_location
+
+Columns (20):
+== train ==
+[train:2] day of week
+  values: text (share 1.00); 23 mentions in 22 dialogues
+  examples:
+    "what day" (in: "What day would you like to travel by train?")
+    "which day" (in: "I need to know where you are departing from and which day.")
+    "on what day" (in: "On what day are you planning to travel?")
+[train:3] departure location
+  values: text (share 1.00); 2 mentions in 2 dialogues
+  examples:
+    "where" (in: "Certainly. Where will you be leaving from and on what day?")
+[train:4] duration str
+  values: duration (share 0.93); 15 mentions in 15 dialogues
+  examples:
+    "105 minute" (in: "...TR7610 leaves at 21:21 and is a 105 minute ride to Leicester. Would you li...")
+    "28 minute" (in: "departs at 12:24 and the duration of the trip is 28 minutes.")
+    "60 minute" (in: "...ve at 11:01. The trip will take 60 minutes and it will cost 17.90 pounds. ...")
+    "38 minute" (in: "...it costs 10.10 pounds and it's a 38 minute trip. Would you like me to book...")
+    "2 day" (in: "I'm staying for 2 days and it's just myself. What train can I take to")
+[train:5] facility str
+  values: text (share 1.00); 48 mentions in 45 dialogues
+  examples:
+    "station" (in: "...otal fee is 66 GBP payable at the station . Your reference number is : P6G...")
+    "airport" (in: "do you need to leave cambridge and/or arrive at the airport?")
+    "local restaurant" (in: "...dge and would like to find a local restaurant. I want to arrive by train a...")
+    "restaurant" (in: "book it for the same number of people as my restaurant.")
+[train:6] location
+  values: text (share 1.00); 2 mentions in 2 dialogues
+  examples:
+    "byard art" (in: "Byard art is on the south end of town.")
+    "clare hall" (in: "what about clare hall? it's free to visit")
+[train:7] location abbr
+  values: text (share 1.00); 2 mentions in 2 dialogues
+  examples:
+    "stansted airport" (in: "Hello, I need to take a train to Stansted airport, arriving by 20:30.")
+[train:8] location city
+  values:  (share 0.00); 0 mentions in 0 dialogues
+  no examples
+[train:9] location common noun
+  values: text (share 1.00); 13 mentions in 9 dialogues
+  examples:
+    "stevenage" (in: "need a train that departs from Cambridge and goes to Stevenage.")
+[train:10] location full
+  values: text (share 1.00); 9 mentions in 8 dialogues
+  examples:
+    "stansted airport" (in: "get a train that leaves on Sunday and goes to stansted airport.")
+[train:11] location proper noun
+  values: text (share 1.00); 8 mentions in 7 dialogues
+  examples:
+    "stevenage" (in: "I need a train that leaves at 20:45 from stevenage to cambridge")
+    "stansted" (in: "be great. How much would it cost to travel to stansted from Cambridge?")
+    "stevanage" (in: "I also need a train from Stevanage to Cambridge.")
+[train:12] location station
+  values: text (share 1.00); 29 mentions in 22 dialogues
+  examples:
+    "ely" (in: "I am looking for a train departung after 8:30 from Ely.")
+    "london king cross" (in: "One ticket to London Kings Cross will cost 23.60 pounds. Would you like me to...")
+    "hotel" (in: "like the best ones to get a great deal on hotel with train ride.")
+    "museum" (in: "Can you give me the postcode to the museum and I will be traveling on tuesday.")
+    "park" (in: "It is a park.")
+[train:13] location str
+  values: text (share 1.00); 304 mentions in 118 dialogues
+  examples:
+    "cambridge" (in: "Maybe. I need to leave Cambridge on Friday. Will that train work?")
+    "broxbourne" (in: "I'd like to go to Cambridge via Broxbourne. I'd like to leave on Thursday and...")
+    "peterborough" (in: "like to go to Cambridge and will be departing from Peterborough.")
+    "bishop stortford" (in: "Yes, we will be coming from bishops stortford on Monday. I would like to leav...")
+    "leicester" (in: "I'll be leaving Leicester and I want to be in Cambridge by 11:30, please.")
+[train:14] location str lower
+  values: text (share 1.00); 1 mentions in 1 dialogues
+  examples:
+    "cmabridge" (in: "Cmabridge to Norwich.")
+[train:15] num adults
+  values: number (share 1.00); 2 mentions in 1 dialogues
+  examples:
+    "1 child" (in: "I need 2 adult and 1 child. Thank you.")
+    "2 adult" (in: "I need 2 adult and 1 child. Thank you.")
+[train:16] num people
+  values: number (share 1.00); 22 mentions in 22 dialogues
+  examples:
+    "8 people" (in: "Yes. I will need it for eight people.")
+    "4 people" (in: "Yes please. for 4 people as well.")
+    "3 people" (in: "I'd like to book for 3 people.")
+    "6 people" (in: "6 people please.")
+    "5 people" (in: "need to find a train that leaves at 19:30 for 5 people")
+[train:17] num trains
+  values: number (share 1.00); 8 mentions in 6 dialogues
+  examples:
+    "1 train" (in: "...arting for Cambridge on Tuesday. One train departs every hour starting at ...")
+    "12" (in: "There are twelve possible trains leaving after 12:15. Should I book you on")
+    "19 train" (in: "There are 19 trains that day. What time do you need to leave cambridge")
+    "32 train" (in: "There are 32 trains travelling to peterborough on Sunday departing from cambr...")
+    "38 train" (in: "There are 38 trains, what time would you like to depart or arrive?")
+[train:18] other
+  values:  (share 0.00); 0 mentions in 0 dialogues
+  no examples
+[train:19] other snake
+  values:  (share 0.00); 0 mentions in 0 dialogues
+  no examples
+[train:20] phone number
+  values: number (share 1.00); 2 mentions in 2 dialogues
+  examples:
+    "01223332360" (in: "Absolutely. The phone number is 01223332360, and the postal code is cb39al.")
+    "01223350914" (in: "Yes of course. Their telephone number is 01223350914.")
+[train:21] price
+  values: price (share 0.95); 37 mentions in 33 dialogues
+  examples:
+    "10.10 pound" (in: "The price for that ticket is 10.10 pounds. Would you like me to book it for you?")
+    "10.24 pound" (in: "Of course! The price is 10.24 pounds. Can I help you with anything else today?")
+    "12.80 pound" (in: "Both options are 12.80 pounds. Would you like to book one of these options?")
+    "17.90 pound" (in: "Alright. The price for TR 6357 is 17.90 pounds. Anything else?")
+    "7.84 pound" (in: "... arrives at 05:58. The price is 7.84 pounds per person. Would you like me ...")
+
+Return the JSON object now.

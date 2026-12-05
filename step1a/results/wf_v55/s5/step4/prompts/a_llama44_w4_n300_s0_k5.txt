@@ -1,0 +1,126 @@
+Below is one table of a relational database design, with its columns.
+Choose its primary key: the id of the one column whose value is different for every row, or "new" when no column can do this; then give the name
+of the new key column in new_id_name (use "" when the primary key is an existing column).
+This table refers to the other tables listed below. For each of them, choose the id of the column of this table that holds the reference (its value points to a row of that table), or "new" when no column does; a new reference column is then added. Tables referred to: location (one location row has many rows of restaurant).
+For the primary key use a natural key when one exists: a column whose value is different for every row, such as a unique name or code of the thing. Use "new" only when no column can do this.
+Return ONLY one JSON object, nothing before or after it. Shape (the names and ids here are made up): {"primary_key": "x:3", "new_id_name": "", "foreign_keys": {"table_b": "new"}}
+
+Worked example (other domain):
+Columns: customer_name, customer_phone, licence_number, car_model, car_class, plate_number, pickup_date, return_date, daily_rate
+Keys (one table at a time):
+- customer: primary key licence_number
+- car: primary key plate_number
+- rental: new key rental_id; foreign keys licence_number -> customer, plate_number -> car
+
+
+Table restaurant (one row = one restaurant), 23 columns:
+[taxi:8] cuisine
+  values: text (share 1.00); 5 mentions in 1 dialogues
+  examples:
+    "british" (in: "...Lebanese, Turkish, international, British, European, and Chinese. Do any o...")
+    "chinese" (in: "... international, British, European, and Chinese. Do any of these interest you?")
+[taxi:20] restaurant
+  values: text (share 1.00); 2 mentions in 1 dialogues
+  examples:
+    "taj tandoori" (in: "to ask you about the restaurant. Can you look up Taj Tandoori for me?")
+[restaurant:1] address
+  values: text (share 1.00); 40 mentions in 34 dialogues
+  examples:
+    "68 histon road" (in: "...is tandoori palace located at 68 Histon Road Chesterton. Would you like a ...")
+    "01223 362525" (in: "...e range. their phone number is 01223 362525 and they are located at Thomps...")
+[restaurant:2] address str
+  values: text (share 1.00); 3 mentions in 3 dialogues
+  examples:
+    "64 cherry hinton road" (in: "...ndoori which is located on 64 Cherry Hinton Road. Would you like me to boo...")
+    "83 regent street" (in: "the address is 83 Regent Street, postcode is C.B 2, 1 A.W.")
+[restaurant:3] both
+  values: text (share 1.00); 1 mentions in 1 dialogues
+  examples:
+    "both" (in: "There are two. Both are expensive. One is in the north and one is")
+[restaurant:6] charlie chan title
+  values: text (share 1.00); 8 mentions in 6 dialogues
+  examples:
+    "charlie chan" (in: "There is the Charlie Chan, Rice House and Golden House. Would you like to")
+[restaurant:7] cuisine
+  values: text (share 1.00); 20 mentions in 17 dialogues
+  examples:
+    "indian" (in: "have five places. Do you prefer, Italian, Chinese, Mexican or Indian?")
+    "the cambridge chop house" (in: "The cambridge chop house serves british food, it is in the centre of town")
+[restaurant:14] name
+  values: text (share 0.95); 111 mentions in 74 dialogues
+  examples:
+    "restaurant" (in: "what is the food type of that restaurant ?")
+    "tandoori palace" (in: "...ing indian food, the first is tandoori palace located at 68 Histon Road Ch...")
+[restaurant:15] noodle bar
+  values: text (share 1.00); 2 mentions in 2 dialogues
+  examples:
+    "jinling noodle bar" (in: "Jinling noodle bar, postcode cb23pp. Is there any more info I can")
+[restaurant:16] num
+  values: number (share 0.95); 55 mentions in 42 dialogues
+  examples:
+    "8 people" (in: "If so, book me a table there for Thursday for 8 people at 13:30 please.")
+    "6 people" (in: "Can you make a reservation for 6 people at 12:15 on wednesday?")
+[restaurant:17] num people
+  values: number (share 0.90); 50 mentions in 42 dialogues
+  examples:
+    "4" (in: "Please book a table for 4 at 15:15 on wednesday.")
+    "1" (in: "Whatever you suggest. I need to book a table for 1 at 13:15 on Tuesday.")
+[restaurant:18] number of options
+  values: number (share 1.00); 5 mentions in 4 dialogues
+  examples:
+    "13 college" (in: "I have 13 colleges available in the centre. Did yo have one particular in")
+    "10 choice" (in: "There are 10 choices and we have cheap, moderate and expensive options, any p...")
+[restaurant:19] phone number
+  values: text (share 0.86); 7 mentions in 6 dialogues
+  examples:
+    "cherry hinton" (in: "...It's address is 43 High Street Cherry Hinton Cherry Hinton, their postcode...")
+    "01223" (in: "01223 308871 Will that be all?")
+[restaurant:20] postcode
+  values: number (share 0.56); 63 mentions in 44 dialogues
+  examples:
+    "01223367660" (in: "...xpensive. Their phone number is 01223367660. Would you like me to book for...")
+    "01223227330" (in: "Sure! Their number is 01223227330.")
+[restaurant:23] reference number
+  values: id (share 0.98); 83 mentions in 78 dialogues
+  examples:
+    "0eg8ewwr" (in: "Franky and Bennys. The reference number for your train is 0EG8EWWR.")
+    "0ud63qc0" (in: "...minutes. The reference number is 0UD63QC0. Can I assist you with anything ...")
+[restaurant:24] restaurant
+  values: text (share 1.00); 27 mentions in 22 dialogues
+  examples:
+    "chinese restaurant" (in: "...can you help me find a good Chinese restaurant? I seriously need some egg ...")
+    "chinese" (in: "I have five places. Do you prefer, Italian, Chinese, Mexican or Indian?")
+[restaurant:25] restaurant name
+  values: text (share 1.00); 189 mentions in 114 dialogues
+  examples:
+    "west" (in: "I'm looking for things to do in the west. Can you recommend anything?")
+    "east" (in: "restaurant should serve scandinavian food and should be in the east.")
+[restaurant:26] restaurant name lower
+  values: text (share 1.00); 7 mentions in 5 dialogues
+  examples:
+    "graffiti" (in: "I'm also looking to eat at a restaurant called graffiti.")
+    "bedouin" (in: "bedouin 100 Mill Road City Centre")
+[restaurant:27] restaurant name lower title
+  values: text (share 1.00); 1 mentions in 1 dialogues
+  examples:
+    "the bedouin" (in: "The Bedouin serves African food, would you like me to book that")
+[restaurant:28] restaurant name snake
+  values: text (share 1.00); 5 mentions in 3 dialogues
+  examples:
+    "curry prince" (in: "Okay, I've booked a table at the Curry Prince for you. The reference number i...")
+[restaurant:30] street name
+  values: text (share 1.00); 7 mentions in 7 dialogues
+  examples:
+    "regent street" (in: "The address is regent street and there is no entry fee.")
+    "regent street city centre" (in: "...598 , they are loated at Regent Street City Centre, and there post code is...")
+[restaurant:31] table
+  values: text (share 1.00); 1 mentions in 1 dialogues
+  examples:
+    "your table" (in: "Your table was booked. Your reference number is 42XEDGDF. Is there anything")
+[restaurant:36] venue name
+  values: text (share 1.00); 14 mentions in 12 dialogues
+  examples:
+    "chesterton" (in: "...alace located at 68 Histon Road Chesterton. Would you like a reservation a...")
+    "fen ditton" (in: "...l which both serve indian food. And pizza hut fen ditton serves italian food.")
+
+Return the JSON object now.

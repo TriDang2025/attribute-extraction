@@ -1,0 +1,141 @@
+Below are columns found by analysing a corpus of dialogues (a kind of information, with a description, the type of its values, example values and
+counts) and the list of tables of a database design. Put every column into exactly one of the listed tables, or into "unused" when a database
+would not store it. Use only the listed names; do not add tables. Use "unused" only when the column clearly holds nothing a database would
+store.
+Return ONLY one JSON object, nothing before or after it. Shape (the ids and names here are made up): {"x:1": "table_a", "x:2": "table_b", "x:3": "unused"}
+Every column id must appear once.
+
+Worked example (other domain):
+Columns: customer_name, customer_phone, licence_number, car_model, car_class, plate_number, pickup_date, return_date, daily_rate
+Pass 1, the main things (tables): ["customer", "car", "rental"]
+Pass 2, each column to one table:
+{"customer_name": "customer", "customer_phone": "customer", "licence_number": "customer", "car_model": "car", "car_class": "car",
+ "plate_number": "car", "pickup_date": "rental", "return_date": "rental", "daily_rate": "rental"}
+
+Tables: location, reference, time, restaurant_name, train, hotel, restaurant_price, restaurant_location
+
+Columns (20):
+== hotel ==
+[hotel:28] other
+  values: text (share 1.00); 1 mentions in 1 dialogues
+  examples:
+    "university arm" (in: "...ott on the west side, and the University Arms in the center. Are you inter...")
+[hotel:29] phone number
+  values: number (share 0.73); 26 mentions in 21 dialogues
+  examples:
+    "01223312843" (in: "Yes, the number is 01223312843")
+    "01223353888" (in: "...ne number to the acorn guest house 01223353888 with a price range of moderate")
+    "their phone number" (in: "Yes, could you provide me with their phone number as well?")
+    "01223210353" (in: "The phone number for allenbell is 01223210353")
+    "01223247015" (in: "address is 138 Perne Road and their phone number is 01223247015.")
+[hotel:30] price
+  values: text (share 1.00); 7 mentions in 4 dialogues
+  examples:
+    "alexander bed and breakfast" (in: "Alright, might I suggest the Alexander Bed and Breakfast then?")
+    "alexander" (in: "... I have your party booked at the Alexander. The reference number is : G2YM...")
+    "the alexander bed and breakfast" (in: "The Alexander bed and breakfast is located in the centre. The phone number is...")
+[hotel:31] price range
+  values: number (share 0.67); 3 mentions in 3 dialogues
+  examples:
+    "4 option" (in: "That narrows it down a bit to 4 options - 3 guesthouses and 1 hotel. Are you ...")
+    "9 possibility" (in: "There are 9 possibilities in either the cheap or moderate price range. Which do")
+    "the a and b" (in: "The a and b is a guesthouse style hotel in the east area.")
+[hotel:32] price range adj
+  values: text (share 1.00); 44 mentions in 32 dialogues
+  examples:
+    "cheap" (in: "I'm looking for a place to stay that is cheap located in the north.")
+    "cheap price range" (in: "...ooking to book a guesthouse in the cheap price range that includes free wifi.")
+    "expensive" (in: "Yes, please try expensive.")
+    "expensive price range" (in: "... finding any hotels in the expensive price range in the North. Would you l...")
+    "cheap range" (in: "...houses with free parking in the cheap range. One in the center, three in t...")
+[hotel:33] price range str
+  values: text (share 1.00); 68 mentions in 53 dialogues
+  examples:
+    "moderate price range" (in: "Yes that's find are the in the moderate price range?")
+    "moderately priced" (in: "...n your selected region. It's moderately priced and includes free internet ...")
+    "moderate price" (in: "...commodations of any kind with moderate price and wifi in all of Cambridge?...")
+    "moderately-priced" (in: "The Acorn Guest House is moderately-priced, in the north. They offer free wif...")
+    "3 moderately priced" (in: "...tay in the east? There are three moderately priced, 4 star guesthouses there.")
+[hotel:34] rating
+  values: text (share 0.80); 5 mentions in 5 dialogues
+  examples:
+    "carolina bed and breakfast" (in: "I recommend Carolina Bed and Breakfast. It's located close to where you'll be...")
+    "24" (in: "We have 24, do you care about price or part of town?")
+    "rosa's bed and breakfast" (in: "I was able to book Rosa's Bed and Breakfast for you for 5 nights for 6 people...")
+    "the carolina bed and breakfast" (in: "I'm looking for information on a hotel, the carolina bed and breakfast.")
+[hotel:35] room
+  values: text (share 1.00); 1 mentions in 1 dialogues
+  examples:
+    "room rate" (in: "I should probably check on the prices. What sort of room rates am I looking at?")
+[hotel:36] room rates
+  values: text (share 1.00); 14 mentions in 13 dialogues
+  examples:
+    "room" (in: "OK, and how many people will be staying in the room?")
+    "how many room" (in: "How many rooms do you need?")
+    "your room" (in: "Your room has been booked. Your reference number is EZRMPRMW.")
+[hotel:37] side
+  values: text (share 1.00); 8 mentions in 7 dialogues
+  examples:
+    "east side" (in: "... within your price range, on the east side with free wifi and parking. Wou...")
+    "east side of town" (in: "... a guesthouse located on the east side of town in the moderate price range...")
+    "west area" (in: "of the guesthouse type and should be located in the west area.")
+    "north end" (in: "...erately priced guesthouse on the north end. It is ranked 4 stars, and offe...")
+    "north side" (in: "No, I don't really like the north side - do you have any guesthouses in the e...")
+[hotel:38] star rating
+  values: number (share 0.91); 47 mentions in 35 dialogues
+  examples:
+    "4 star" (in: "You don't have any 4 stars in the moderate price range in any area?")
+    "3 star" (in: "...ere are two expensive hotels with 3 stars and parking. Do you prefer the c...")
+    "2 star" (in: "The ashley hotel has 2 stars. They're in the postcode cb41er.")
+    "0 star" (in: "I am looking for a guesthouse with 0 stars.")
+    "0" (in: "...ast with 4 stars and El Shaddai with 0. Would you like more information on...")
+[hotel:39] stars
+  values: text (share 1.00); 23 mentions in 20 dialogues
+  examples:
+    "4 star hotel" (in: "Maybe. Is either one a 4 star hotel? If so, I'd like to book a room for")
+    "expensive hotel" (in: "...ld you try and book a 4 star, expensive hotel for 3 nights, starting on Sa...")
+    "3 star hotel" (in: "I want to stay at a 3 star hotel with free parking.")
+    "1-star hotel" (in: "Okay, I am looking for a 1-star hotel. Are any of those options 1-star hotels?")
+    "3 star lodging" (in: "I also want to find an expensive 3 star lodging, with free wifi and in the ty...")
+[hotel:40] train id
+  values: id (share 1.00); 1 mentions in 1 dialogues
+  examples:
+    "tr8167" (in: "Yes please, for 4 people. How about the TR8167 please.")
+== restaurant ==
+[restaurant:1] address
+  values: text (share 1.00); 40 mentions in 34 dialogues
+  examples:
+    "68 histon road" (in: "...is tandoori palace located at 68 Histon Road Chesterton. Would you like a ...")
+    "01223 362525" (in: "...e range. their phone number is 01223 362525 and they are located at Thomps...")
+    "152 - 154 hill road" (in: "their phone number is 01223 413000 and their address is 152 - 154 Hills Road.")
+    "30 bridge street" (in: "Anatolia is located at 30 Bridge Street City Centre.")
+    "37 newnham road" (in: "...nsive Indian food restaurant in the west, located at 37 Newnham Road Newnham.")
+[restaurant:2] address str
+  values: text (share 1.00); 3 mentions in 3 dialogues
+  examples:
+    "64 cherry hinton road" (in: "...ndoori which is located on 64 Cherry Hinton Road. Would you like me to boo...")
+    "83 regent street" (in: "the address is 83 Regent Street, postcode is C.B 2, 1 A.W.")
+[restaurant:3] both
+  values: text (share 1.00); 1 mentions in 1 dialogues
+  examples:
+    "both" (in: "There are two. Both are expensive. One is in the north and one is")
+[restaurant:4] charlie chan
+  values:  (share 0.00); 0 mentions in 0 dialogues
+  no examples
+[restaurant:5] charlie chan full
+  values:  (share 0.00); 0 mentions in 0 dialogues
+  no examples
+[restaurant:6] charlie chan title
+  values: text (share 1.00); 8 mentions in 6 dialogues
+  examples:
+    "charlie chan" (in: "There is the Charlie Chan, Rice House and Golden House. Would you like to")
+[restaurant:7] cuisine
+  values: text (share 1.00); 20 mentions in 17 dialogues
+  examples:
+    "indian" (in: "have five places. Do you prefer, Italian, Chinese, Mexican or Indian?")
+    "the cambridge chop house" (in: "The cambridge chop house serves british food, it is in the centre of town")
+    "zizzi cambridge" (in: "Sure, how about zizzi cambridge, they offer cheap Italian food in the town ce...")
+    "3 cheap italian restaurant" (in: "I have 3 cheap Italian restaurants located in the centre of the city. Would y...")
+    "4 cheap indian place" (in: "There are four cheap Indian places, three in city centre, and one on the north")
+
+Return the JSON object now.
