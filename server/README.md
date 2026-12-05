@@ -77,7 +77,7 @@ GGUF=$HOME/models/Meta-Llama-3.1-8B-Instruct-F16.gguf GGUF_SHA=<sha256> bash ser
 
 ## wf_v5.7 laptop test of the whole script (M5)
 
-`run_final.sh` with no `--part` runs end to end on the laptop with the fake model for our parts and LM Studio for TEAR. Load the 1B model first (`lms load llama-3.2-1b-instruct --context-length 8192 --gpu off --ttl 259200 --yes`). Laptop only: every hook below is refused when `ENDPOINTS` is unset (a server run) and does nothing when unset.
+`run_final.sh` with no `--part` runs end to end on the laptop with the fake model for our parts and LM Studio for TEAR. Load the 1B model first (`lms load llama-3.2-1b-instruct --context-length 32768 --gpu off --ttl 259200 --yes`; 32K because LM Studio splits the context over its 4 parallel slots and the 3 TEAR jobs run at once). Laptop only: every hook below is refused when `ENDPOINTS` is unset (a server run) and does nothing when unset.
 
 ```bash
 CHK_MODELS=C:/Users/nguye/models FAKE=1 TEAR_ENDPOINTS=http://localhost:1234 TEAR_MODEL=llama-3.2-1b-instruct TEAR_FAKE_SCORER=1 TEAR_N=1 TEAR_CAP=1024 DEV50C_SANDBOX=dev50b \

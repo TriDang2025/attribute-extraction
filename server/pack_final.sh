@@ -22,6 +22,7 @@ MISSING=(); for f in "${FILES[@]}"; do [ -e "$f" ] || MISSING+=("$f"); done
 for f in "${GLINER[@]}"; do [ -e "$MODELS/$f" ] || MISSING+=("$MODELS/$f"); done
 [ ${#MISSING[@]} -eq 0 ] || { echo "missing: ${MISSING[*]}"; exit 1; }
 [ "${DRY_RUN:-0}" = 1 ] && { echo "all $((${#FILES[@]} + ${#GLINER[@]})) paths there"; exit 0; }
-tar czf v56_data.tgz "${FILES[@]}" -C "$MODELS" --transform 's,^,models/,' "${GLINER[@]}"
+tar czf v56_data.tgz "${FILES[@]}" -C "$MODELS" --transform 's,^\(gliner_medium-v2\.1\|deberta-v3-base\)/,models/\1/,' "${GLINER[@]}"
 ls -l v56_data.tgz
 sha256sum v56_data.tgz
+tar tzf v56_data.tgz | awk -F/ '{print $1"/"$2}' | sort -u   # check: tear/... and models/... only

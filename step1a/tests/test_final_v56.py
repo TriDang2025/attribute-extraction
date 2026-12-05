@@ -173,4 +173,6 @@ def test_tear_registers_dev50c_as_held_out():
     import eval.reproduce as R
     key = T.register_dev50c(R)
     assert key in R.DATA and key in R.HELD_OUT and R.HELD_OUT[key]["test"].name == "conversation_dev50c.jsonl"
-    assert T.need(R, "dev50c")                              # nothing is built here: the input files are listed as missing
+    want = [R.HELD_OUT[key]["test"], R.HELD_OUT[key]["previews"]]   # wf_v5.7 M3 built them on the laptop: need() lists exactly the missing ones
+    got = T.need(R, "dev50c")
+    assert all((str(p) in got) != p.exists() for p in want)
