@@ -39,11 +39,12 @@ def runs(tmp_path_factory):
 
 def test_ours_runs_every_stage_and_skips_on_rerun(runs):
     root, first, again = runs
-    assert set(first) == {"DONE_step3", "DONE_step4"} and first == again
+    assert set(first) == {"DONE_step3", "DONE_loop2", "DONE_step4"} and first == again
     assert (root / "ours" / DEV / "DONE_post").exists()
     cost = G55.B.read_json(root / "ours" / DEV / "cost.json")
-    assert set(cost) == {"step3", "step4", "rename", "unguided"} and cost["step4"][DEV]["calls"] > 0
-    assert cost["unguided"]["step3"][DEV]["unguided"] == 0
+    assert set(cost) == {"step3", "step4", "rename", "loop2", "max_prompt_tokens", "unguided"} and cost["step4"][DEV]["calls"] > 0
+    assert cost["unguided"]["step3"][DEV]["unguided"] == 0 and cost["unguided"]["loop2"][DEV]["unguided"] == 0
+    assert cost["loop2"][DEV]["calls"] > 0 and cost["max_prompt_tokens"]["loop2"][DEV] > 0
     assert G55.B.read_json(root / "switches.json") == {"naming_context": True, "name_clash": False}
 
 

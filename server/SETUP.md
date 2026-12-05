@@ -76,9 +76,11 @@ The runner needs Python 3.12.
 python3.12 -m venv ~/venvs/v55
 ~/venvs/v55/bin/pip install torch==2.14.1 --index-url https://download.pytorch.org/whl/cpu
 ~/venvs/v55/bin/pip install -r ~/attribute-extraction/server/requirements.txt
-~/venvs/v55/bin/python -c "from sentence_transformers import SentenceTransformer; SentenceTransformer('BAAI/bge-m3'); print('bge-m3 ok')"
+~/venvs/v55/bin/pip install --no-deps "chunking_evaluation @ git+https://github.com/brandonstarxel/chunking_evaluation@e708410d1c61cb76a85cd9d433630ef89b9c6b85"
+~/venvs/v55/bin/python -c "from sentence_transformers import SentenceTransformer; SentenceTransformer('BAAI/bge-m3', revision='5617a9f61b028005a4858fdac845db406aefb181'); print('bge-m3 ok')"
+~/venvs/v55/bin/python -c "from chunking_evaluation.chunking import ClusterSemanticChunker; import gliner, hdbscan, umap; print('step1a imports ok', gliner.__version__)"
 ```
-
+- `requirements.txt` has GLiNER and the Step 1a-2 packages (Chroma chunker, hdbscan, umap) since wf_v5.7: loop 2 (evidence check) and dev50c Step 1a-2 need them.
 - No `python3.12`: use `uv venv --python 3.12 ~/venvs/v55`, then `uv pip install --python ~/venvs/v55/bin/python ...` with the same arguments.
 - The last command downloads bge-m3 (about 2.3 GB) and must print `bge-m3 ok`.
 
@@ -104,5 +106,17 @@ kill %1
 - The smoke test prints `"stop"`, `{"a": "x"}` (or `"y"`) and `true`.
 - The fake run ends with a line `step3 dev50: ... calls | columns ...` and takes about 1-3 min. It checks the Python packages without the GPU.
 - **SEND:** the output of the smoke test and of `grep -iE "CUDA|compute capability|VRAM|offloaded" /tmp/srv0.log | head`.
+
+## 8. GLiNER (wf_v5.7: loop 2 and dev50c Step 1a-2)
+
+Copy `v56_data.tgz` (`bash server/pack_final.sh` on the laptop; about 0.8 GB with the GLiNER model) into `~/attribute-extraction` and untar it there. It puts `models/gliner_medium-v2.1` and `models/deberta-v3-base` (config + tokenizer) in the repo; `env.sh` exports `CHK_MODELS=<repo>/models`.
+
+```bash
+cd ~/attribute-extraction
+tar xzf v56_data.tgz
+bash server/setup_gliner.sh      # points gliner_config.json at models/deberta-v3-base, then loads GLiNER on the CPU
+```
+
+The last line must be `gliner ok` (one-line check: `$PY -c "from gliner import GLiNER; GLiNER.from_pretrained('$CHK_MODELS/gliner_medium-v2.1', local_files_only=True); print('gliner ok')"` after `source server/env.sh`). bge-m3 is not in `models/`: it comes from the Hugging Face cache of step 5.
 
 The setup is done. Next: `server/README.md`.

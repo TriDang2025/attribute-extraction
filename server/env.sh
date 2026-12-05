@@ -15,3 +15,6 @@ CTX="${CTX:-32768}"
 # llama-server prompt cache per request (cache_prompt): off by default since wf_v5.6 (cache on changed answers: 16/20 identical probe answers on vs off).
 # on = send true, unset = send nothing (server default). With ENDPOINTS set (LM Studio, not tested with cache_prompt: false) the default is unset.
 CACHE="${CACHE:-$([ -n "${ENDPOINTS:-}" ] && echo unset || echo off)}"
+# wf_v5.7: GLiNER (loop 2 evidence check, dev50c Step 1a-2) and bge-m3 are looked up in $CHK_MODELS (read at import by chunking/chk/config.py and
+# s1a/spans.py: set it before python starts, as here). The data package puts gliner_medium-v2.1 + deberta-v3-base in models/ (SETUP.md step 8).
+export CHK_MODELS="${CHK_MODELS:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/models}"

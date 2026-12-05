@@ -4,15 +4,16 @@ and skips what is done (DONE markers + the per-folder response cache of gpu_v55 
 off (--r4/--no-r4, --r3/--no-r3), prompt cache off (--cache-prompt, run_final.sh passes $CACHE), unguided rows kept and counted (gpu_v51).
 
 python scripts/final_v56.py <command> [--sets dev50,dev50b] [--endpoints URL,...] [--fake]
-  ours      Step 3 -> rename -> loop 2 (replay of the cached loop-2 answers, as gpu_v55 post) -> Step 4 v5.0 ARMg seeds 0-2 -> ours/<set>/ + cost.json
+  ours      Step 3 -> loop 2 for real (wf_v5.7 M1, loop2_v57: Step 1b, evidence check with GLiNER, naming, then rename + the frozen fixes F1-F4 of
+            gpu_v55 post) -> Step 4 v5.0 ARMg seeds 0-2 -> ours/<set>/ + cost.json
   noex      the same with no worked examples in any prompt (--no-examples; examples_v43.disabled) -> ablation/noex/<set>/
   loop1     Step 4 on the loop-1 columns only (no loop 2); reads ours/<set> (run `ours` first) -> ablation/loop1/<set>/
   n300      Step 4 v5.0 at 300 dialogues (wf_v4.5 n300 Step 3 output, p1_batch 40, pair_cols 25), seeds 0-2 -> n300/step4
   tear      TEAR level 3 + recommendation (te, discover, coherence, integrate, tearstar) per set -> tear/results/ (scripts/tear_v56.py)
-  dev50c-corpus / dev50c-1a   (laptop, once) corpus + Step 1a-2 of dev50c, no gold -> scripts/dev50c_v56.py
-  dev50c    names + prompts, Step 3, loop 2 (real), rename, Step 4 on dev50c -> dev50c/ours (refused on the laptop: see dev50c_v56.guard)
+  dev50c-corpus / dev50c-1a   the two first steps of dev50c alone (they are also run inside `dev50c`), no gold -> scripts/dev50c_v56.py
+  dev50c    corpus + Step 1a-2 (eigengap k), names + prompts, Step 3, loop 2 (real), rename, Step 4 -> dev50c/ours (dev50c_v56; refused on the laptop)
   cost      calls / tokens / seconds per stage + unguided counts -> <root>/cost.json
-Loop 2 of ours / noex / loop1 is the replay of the cached v4.7 loop-2 answers (frozen, as wf_v5.1 to v5.5); only dev50c asks loop 2 for real.
+Loop 2 of ours / noex (and dev50c) is real since wf_v5.7 (loop2_v57); loop1 has no loop 2. The old replay of the cached v4.7 answers is gone from this runner.
 """
 import argparse
 import contextlib
@@ -32,6 +33,7 @@ from s1a import openai_v55 as O  # noqa: E402
 from s1a import pipeline_v45 as PL  # noqa: E402
 from s1a import step3_v44 as S3_44  # noqa: E402
 from s1a import step4_v44 as S4  # noqa: E402
+import loop2_v57 as L57  # noqa: E402
 
 OUT = ROOT / "results" / "wf_v56"
 FINAL = "final"                       # key of the run in gpu_v55.RUNS (switches set by register())
@@ -87,27 +89,33 @@ def step4(backend, root, dev, log=print):
 
 
 def cost(root, sets):
-    """cost.json of a root: gpu_v51.cost_report + "unguided" (gpu_v51.unguided_report), as `gpu_v55.py cost`; calls.csv beside it."""
+    """cost.json of a root: gpu_v51.cost_report (+ the loop-2 stage) + "unguided" (gpu_v51.unguided_report, loop 2 summed over its two folders) +
+    "max_prompt_tokens" per stage and set; calls.csv beside it."""
     root = Path(root)
-    res = G51.cost_report(root, sets)
+    with L57.cost_stage():
+        res = G51.cost_report(root, sets)
+        res["max_prompt_tokens"] = L57.max_prompt_tokens(root, sets)
     res["unguided"] = G51.unguided_report(root, sets)
+    res["unguided"]["loop2"] = {dev: L57.loop2_unguided(root, dev) for dev in sets}
     B.write_json(root / "cost.json", res)
     return res
 
 
-def pipeline(backend, enc3, vec, root, dev, log=print):
-    """Step 3 -> rename -> loop 2 replay -> Step 4 on one set into `root` (every stage skips when done); then cost.json."""
-    with only_sets(dev):
-        G55.step3(backend, enc3, root, FINAL, [dev], log)
-        G55.post(backend, vec, root, FINAL, log)
+def pipeline(backend, tl, root, dev, log=print):
+    """Step 3 -> loop 2 (real) -> rename + loop-2 fixes -> Step 4 on one set into `root` (every stage skips when done); then cost.json.
+    tl = loop2_v57.Tools (encoders, GLiNER loader)."""
+    with only_sets(dev), L57.loop1_at(root):
+        G55.step3(backend, tl.enc3, root, FINAL, [dev], log)
+        L57.stage(backend, tl, root, dev, log)
+        G55.post(backend, tl.vec, root, FINAL, log)
         step4(backend, root, dev, log)
         return cost(root, [dev])
 
 
-def noex(backend, enc3, vec, root, dev, log=print):
-    """pipeline() with no worked example in any prompt (Step 3 names, rename, Step 4)."""
+def noex(backend, tl, root, dev, log=print):
+    """pipeline() with no worked example in any prompt (Step 3 names, rename, Step 4; loop 2 follows the same code)."""
     with EX.disabled():
-        return pipeline(backend, enc3, vec, root, dev, log)
+        return pipeline(backend, tl, root, dev, log)
 
 
 def loop1_input(ours_root, root, dev):
@@ -184,12 +192,12 @@ def main(argv=None):
                     cost(root / sub / dev, [dev])
         return
     backend = make_backend(a)
-    enc3, vec = G55.encoders(a.fake)
+    tl = L57.tools(a.fake) if a.command != "loop1" else None
     for dev in sets:
         if a.command == "ours":
-            pipeline(backend, enc3, vec, root / "ours" / dev, dev)
+            pipeline(backend, tl, root / "ours" / dev, dev)
         elif a.command == "noex":
-            noex(backend, enc3, vec, root / "ablation" / "noex" / dev, dev)
+            noex(backend, tl, root / "ablation" / "noex" / dev, dev)
         else:
             loop1(backend, root / "ours" / dev, root / "ablation" / "loop1" / dev, dev)
 
