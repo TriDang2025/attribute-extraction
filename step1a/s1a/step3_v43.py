@@ -78,7 +78,8 @@ def names_schema(ids):
 def render_names(entity, i, n_batches, n_clusters, others, blocks):
     """Prompt of one batch. blocks = [(cluster id, block text)] of the batch."""
     ids = ", ".join(c for c, _ in blocks)
-    return "\n\n".join([INSTRUCTION, EXAMPLES_HEAD + "\n\n" + EX.STEP3_EXAMPLE_1 + "\n\n" + EX.STEP3_EXAMPLE_2,
+    examples = [EXAMPLES_HEAD + "\n\n" + EX.STEP3_EXAMPLE_1 + "\n\n" + EX.STEP3_EXAMPLE_2] if EX.ENABLED else []   # wf_v5.6 --no-examples
+    return "\n\n".join([INSTRUCTION, *examples,
                         f"Entity {entity}: batch {i} of {n_batches} ({n_clusters} clusters in all). Other entities, for context:\n"
                         + "\n".join(others),
                         *[b for _, b in blocks],

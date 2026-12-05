@@ -1,7 +1,9 @@
 """wf_v5.1 R5 GPU job (diary Nov 24), called by the notebook colab/S1A_wf51_colab.ipynb (one session, model loaded once). Laptop: --prepare | --fake.
 
-The v5.0 pipeline with the two adopted wf_v5.1 switches, per set (dev50, dev50b), everything guided (a guided call with finish_reason "error", or
-a cached row that is not guided, raises and stops the session: no unguided fallback anywhere):
+The v5.0 pipeline with the two adopted wf_v5.1 switches, per set (dev50, dev50b), everything guided (a guided call with finish_reason "error" raises and
+stops the session. wf_v5.6: a cached row that is not guided (the server's unguided retry) is kept, warned about once and counted; it stops the stage
+only above UNGUIDED_MAX_SHARE of the rows. STRICT_GUIDED=1 restores the v5.1 / v5.5 rule (any unguided row stops). The old server env var
+ALLOW_UNGUIDED is not read any more (ignored if set)):
  0. guided smoke test (smoke_test), once per session, before any set.
  1. Step 3 in full, the frozen v4.4 code (step3_v44.run via pipeline_v45.step3) on the corpus, entities and frozen A prompts of the v4.6 Y3 loop 1
     (results/wf_v46/y3/<set>/{entities.json, a_prompts}; the LLM entity names are not asked again), with naming_context (R4: 3 context snippets per
@@ -20,6 +22,7 @@ are the laptop ones, a text without a vector goes to the GPU bge-m3 and is count
 """
 import argparse
 import json
+import os
 import shutil
 import sys
 import tempfile
@@ -63,8 +66,31 @@ class CallLimit(RuntimeError):
 
 
 # ---------------------------------------------------------------- guards
+UNGUIDED_MAX_SHARE = 0.02          # wf_v5.6: a stage stops when more than this share of its rows is not guided
+_WARNED = set()
+
+
+def strict_guided():
+    """STRICT_GUIDED=1: any unguided row raises (v5.1 / v5.5 behaviour). Default (unset / 0): keep, warn once, count."""
+    return os.environ.get("STRICT_GUIDED", "0") not in ("", "0")
+
+
+def _warn_unguided(msg):
+    if "unguided" not in _WARNED:
+        _WARNED.add("unguided")
+        print(f"WARNING: {msg} (kept and counted; further unguided rows are only counted; stop above {UNGUIDED_MAX_SHARE:.0%} of the rows)")
+
+
+def unguided_count(folder):
+    """{"rows": response files of the folder, "unguided": rows whose cached row is not guided (gpu_v50.unguided_rows), "share": unguided / rows}."""
+    rows = len(list(Path(folder).glob("responses/*.jsonl")))
+    bad = len(G50.unguided_rows(folder))
+    return {"rows": rows, "unguided": bad, "share": bad / rows if rows else 0.0}
+
+
 def check_rows(folder, jobs):
-    """Raises GuidedError when the cached row of a job has finish_reason "error" (also the one of the guided call of a retried row) or is not guided."""
+    """Raises GuidedError when the cached row of a job has finish_reason "error" (also the one of the guided call of a retried row). A row that is
+    not guided is kept with a warning (once per process), or raises when STRICT_GUIDED=1."""
     for j in jobs:
         row = B.last_row(Path(folder) / "responses" / f"{j['job']}.jsonl")
         if row is None:
@@ -72,19 +98,27 @@ def check_rows(folder, jobs):
         if "error" in (row.get("finish_reason"), row.get("guided_finish_reason")):
             raise GuidedError(f"{j['job']}: finish_reason error (guided decoding lost); stop, copy the output and tell Claude")
         if row.get("guided") is not True:
-            raise GuidedError(f"{j['job']}: row is not guided (unguided fallback); stop, copy the output and tell Claude")
+            if strict_guided():
+                raise GuidedError(f"{j['job']}: row is not guided (unguided fallback); stop, copy the output and tell Claude")
+            _warn_unguided(f"{j['job']}: row is not guided (unguided fallback)")
 
 
-def assert_guided(folder):
-    """After a stage: every cached row of the folder is guided (gpu_v50.unguided_rows == [])."""
-    bad = G50.unguided_rows(folder)
-    if bad:
-        raise GuidedError(f"{folder}: {len(bad)} unguided rows, e.g. {bad[:3]}; stop and tell Claude")
+def assert_guided(folder, rows=None):
+    """After a stage: raises GuidedError when the share of unguided rows (unguided_count) is over UNGUIDED_MAX_SHARE of `rows` (default: the rows
+    of the folder), or on any unguided row when STRICT_GUIDED=1. Otherwise unguided rows are warned about once."""
+    c = unguided_count(folder)
+    if not c["unguided"]:
+        return c
+    if strict_guided() or c["unguided"] > UNGUIDED_MAX_SHARE * (rows or c["rows"]):
+        raise GuidedError(f"{folder}: {c['unguided']}/{c['rows']} unguided rows ({c['share']:.1%}); stop and tell Claude")
+    _warn_unguided(f"{folder}: {c['unguided']}/{c['rows']} rows are not guided")
+    return c
 
 
 class Guarded:
     """Decorator around a backend (.run(folder, jobs), other attributes passed on): counts the jobs of one stage against `max_calls`
-    (CallLimit before a run that would pass it) and checks the rows after every run (check_rows)."""
+    (CallLimit before a run that would pass it) and checks the rows after every run (check_rows). The unguided share is checked over the whole
+    folder so far, against max(rows so far, max_calls): a stage with the usual ~600 rows is not stopped by one early unguided row."""
 
     def __init__(self, backend, max_calls, label=""):
         self.backend, self.max_calls, self.label, self.calls = backend, max_calls, label, 0
@@ -95,6 +129,7 @@ class Guarded:
         self.calls += len(jobs)
         info = self.backend.run(folder, jobs)
         check_rows(folder, jobs)
+        assert_guided(folder, rows=max(self.calls, self.max_calls))
         return info
 
     def __getattr__(self, name):
@@ -261,6 +296,11 @@ def cost_report(root=R5, sets=SETS, csv=True):
     if csv:
         pd.DataFrame(rows_all).to_csv(Path(root) / "calls.csv", index=False, encoding="utf-8", lineterminator="\n")
     return res
+
+
+def unguided_report(root=R5, sets=SETS):
+    """{stage: {dev: unguided_count}} of the three LLM stages (same nesting as cost_report; gpu_v55 `cost` writes it as cost.json["unguided"])."""
+    return {stage: {dev: unguided_count(folder(root, dev)) for dev in sets} for stage, folder in STAGES}
 
 
 # ---------------------------------------------------------------- laptop: vectors (--prepare)

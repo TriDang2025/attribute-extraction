@@ -1,0 +1,135 @@
+"""wf_v5.6 K4: TEAR level 3 + attribute recommendation on dev50, dev50b and dev50c, with the same llama-server model as our runs.
+
+Adapter around tear/eval/reproduce.py (not edited): registers the dataset conversation_dev50c (the same held-out rule as dev50 / dev50b:
+reproduce._pool drops the set's 50 texts and all 150 eval ids), points reproduce.RESULTS at <root>/tear/results, sends the chat calls to
+one llama-server (--base-url <endpoint>/v1) and the coherence scorer to the same server, then runs the chain of the paper per set:
+te (TEAR, level 3) -> discover -> coherence -> integrate -> tearstar (TEAR*, the schema plus the accepted recommendations).
+Every step resumes (te / discover skip finished texts; coherence / integrate / tearstar skip when their output is complete).
+Outputs <root>/tear/results/conversation_<set>/{te_tear_L3_s0, disc_L3_s0, coh_L3_s0, ar_L3_s0, te_tearstar_L3_s0, tearstar_L3_s0}; score with
+scripts/d4_tear_v56.py --tear <set>=<te_tearstar_L3_s0.jsonl>.
+Inputs it needs per set (tear/data/, not in git; server/pack_final.sh packs them): conversation/{pool.jsonl, levels.json,
+embeddings_sfr-embedding-mistral-q4_k_m.json (cached for every pool text: no embedding server is started, a miss fails at once)},
+conversation_<set>.jsonl and conversation/previews_<set>.jsonl (BART surrogate previews: laptop, `python -m surrogate.predict`).
+Model: Llama-3.1-8B Q8_0 of the lab server (TEAR's own sampling: temperature 0.5, top_p 0.5, seed 0).
+"""
+import functools
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+TEAR = ROOT.parent / "tear"
+sys.path[:0] = [str(ROOT), str(ROOT / "scripts")]
+if str(TEAR) not in sys.path:
+    sys.path.append(str(TEAR))
+
+LEVEL, SEED, N = "3", 0, 50
+DEAD_EMBEDDING_URL = "http://127.0.0.1:9"          # never answers: an embedding missing from the cache is an error, not a silent call
+TEAR_SETS = ("dev50", "dev50b", "dev50c")
+
+
+def register_dev50c(R):
+    """reproduce.DATA / HELD_OUT get conversation_dev50c (same pool and embeddings as `conversation`; its own test file and previews)."""
+    key = "conversation_dev50c"
+    R.DATA[key] = R.DATA["conversation_dev50"]
+    R.HELD_OUT[key] = {"test": R.ROOT / "data/conversation_dev50c.jsonl", "previews": R.ROOT / "data/conversation/previews_dev50c.jsonl"}
+    return key
+
+
+def need(R, set_name):
+    """Input files of one set that are missing ([] = all there)."""
+    key = f"conversation_{set_name}"
+    files = [R.DATA[key][1] / n for n in ("pool.jsonl", "levels.json", "embeddings_sfr-embedding-mistral-q4_k_m.json")]
+    files += [R.HELD_OUT[key]["test"], R.HELD_OUT[key]["previews"]]
+    return [str(p) for p in files if not p.exists()]
+
+
+def count(path):
+    p = Path(path)
+    return len([x for x in p.read_text(encoding="utf-8").splitlines() if x.strip()]) if p.exists() else 0
+
+
+def chain(R, set_name, endpoint, results, n=N, log=print):
+    """The five steps for one set through reproduce.main (so its argument parsing, resume rules and file names stay the paper code's)."""
+    import tear_reproduction.coherence as COH
+    key = f"conversation_{set_name}"
+    R.RESULTS = Path(results)
+    common = ["--dataset", key, "--level", LEVEL, "--base-url", endpoint.rstrip("/") + "/v1", "--embedding-url", DEAD_EMBEDDING_URL]
+    out = R.RESULTS / key
+    orig = COH.CoherenceScorer
+    COH.CoherenceScorer = functools.partial(orig, base_url=endpoint.rstrip("/"))      # reproduce.cmd_coherence builds CoherenceScorer()
+    try:
+        log(f"tear {set_name}: te")
+        R.main(["te", *common, "--methods", "tear", "--seeds", str(SEED), "--n", str(n)])
+        log(f"tear {set_name}: discover")
+        R.main(["discover", *common, "--seed", str(SEED), "--n", str(n)])
+        if (out / f"coh_L{LEVEL}_s{SEED}.json").exists():
+            log(f"tear {set_name}: coherence done before, skipped")
+        else:
+            log(f"tear {set_name}: coherence")
+            R.main(["coherence", *common, "--seed", str(SEED)])
+        if (out / f"ar_L{LEVEL}_s{SEED}.json").exists():
+            log(f"tear {set_name}: integrate done before, skipped")
+        else:
+            log(f"tear {set_name}: integrate")
+            R.main(["integrate", *common, "--seed", str(SEED)])
+        star = out / f"te_tearstar_L{LEVEL}_s{SEED}.jsonl"
+        if (out / f"tearstar_L{LEVEL}_s{SEED}.json").exists() and count(star) >= n:
+            log(f"tear {set_name}: tearstar done before, skipped")
+        else:
+            log(f"tear {set_name}: tearstar")
+            R.main(["tearstar", *common, "--seed", str(SEED), "--n", str(n)])
+    finally:
+        COH.CoherenceScorer = orig
+    return {"te_tearstar": str(out / star.name), "rows": count(out / star.name)}
+
+
+def run(a, sets, root):
+    """final_v56.py tear: the chain for each set (a.endpoints = one endpoint per set run; the first is used). --fake: not available here; the
+    chain is tested with recorded steps (tests/test_final_v56.py) and a tiny model only on a machine that has one."""
+    import eval.reproduce as R
+    import gpu_v55 as G55
+    register_dev50c(R)
+    if a.fake:
+        raise SystemExit("tear has no fake model; test with the laptop LM Studio endpoint (--endpoints http://localhost:1234) on a tiny --n or use the unit tests")
+    if "dev50c" in sets:
+        import dev50c_v56
+        dev50c_v56.guard(a.fake, a.endpoints)
+    endpoint = a.endpoints.split(",")[0]
+    for s in sets:
+        if s not in TEAR_SETS:
+            raise SystemExit(f"tear sets: {TEAR_SETS}")
+        miss = need(R, s)
+        if miss:
+            raise SystemExit(f"tear {s}: missing input files {miss} (server/pack_final.sh, README)")
+        folder = Path(root) / "tear" / s
+        if G55.done(folder, "tear"):
+            print(f"tear {s}: done before, skipped")
+            continue
+        info = chain(R, s, endpoint, Path(root) / "tear" / "results")
+        G55.mark(folder, "tear", info)
+
+
+def dev50c_ids(pool):
+    """The 50 ids of dev50c in TEAR's pool, in pool order (step1a split.dev50c: 50 of pool[100:300], seed 0; the same draw as reproduce.eval_pool_ids)."""
+    from s1a import split as SP
+    return [r["id"] for r in SP.dev50c(list(pool))]
+
+
+def build_dev50c_input(out=None, zip_path=None, pool_path=None):
+    """tear/data/conversation_dev50c.jsonl ({id, text, schema, table}) like data_build/dev50.py does for dev50 / dev50b (its build_rows, checked
+    against the pool). REAL dev50c data: run only for the final check; previews_dev50c.jsonl then come from `python -m surrogate.predict` (laptop)."""
+    from data_build import dev50 as D
+    from data_build import multiwoz as MW
+    import json
+    import zipfile
+    pool = D.read_jsonl(pool_path or D.DEFAULT_POOL)
+    ids = dev50c_ids(pool)
+    with zipfile.ZipFile(zip_path or D.DEFAULT_ZIP) as z:
+        data = json.loads(z.read(MW.DATA_MEMBER).decode("utf-8"))
+    rows = D.build_rows(data, ids)
+    bad = D.check_against_pool(rows, pool)
+    if bad:
+        raise SystemExit(f"{len(bad)} rows differ from the pool: {bad[:5]}")
+    out = Path(out or D.ROOT / "data" / "conversation_dev50c.jsonl")
+    MW.write_jsonl(out, rows)
+    return out

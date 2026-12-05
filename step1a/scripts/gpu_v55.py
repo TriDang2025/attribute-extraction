@@ -10,10 +10,12 @@ python scripts/gpu_v55.py <command> [--endpoints URL,...] [--gguf FILE | --gguf-
   step3          Step 3 in full (frozen v4.4 + the run's R3 / R4 switches) -> s4/<run>/<set>/step3     (S3 = run a, dev50)
   post           context split, rename (R4 per run), column clash (R3 per run), loop 2 replay -> s4/<run>/rename, s4/<run>/<set>/input
   s5             Step 4 v5.0 (ARMg) seed 0 with p1_batch 40 + pair_cols 25 on the wf_v4.5 n300 Step 3 output -> s5/step4
-  cost           calls / tokens / seconds per stage of s4/<run> -> s4/<run>/cost.json (+ calls.csv)
+  cost           calls / tokens / seconds per stage of s4/<run> -> s4/<run>/cost.json (+ calls.csv); key "unguided" = {stage: {set: {rows, unguided, share}}}
 Runs of S4 (diary): a = R3 off, R4 off (v5.0); b = R4 on; c = R3 + R4 on (= v5.1 R5).
 --fake: the laptop fakes instead of a server (gpu_v51.Fakes51, fake name encoder), for testing the scripts; writes under --root.
-Rules: temperature 0, seed 0, guided JSON; a row that is not guided stops the stage (gpu_v51.Guarded / assert_guided). Never dev50c here.
+Rules: temperature 0, seed 0, guided JSON; finish_reason "error" stops the stage; wf_v5.6: a row that is
+not guided is kept, warned about and counted (cost.json["unguided"]), and stops the stage only above gpu_v51.UNGUIDED_MAX_SHARE (2%) of its rows;
+STRICT_GUIDED=1 = any unguided row stops (v5.5). The server env var ALLOW_UNGUIDED is ignored. Never dev50c here.
 """
 import argparse
 import json
@@ -143,18 +145,19 @@ def post(backend, vec_enc, root, run, log=print):
                         "clash": {d: len(r["clash"]) for d, r in ren.items()}, "inputs": {d: str(p) for d, p in paths.items()}})
 
 
-def s5(backend, out, log=print):
-    """Step 4 v5.0 frozen (ARMg) seed 0 with the F3 switches on the n300 Step 3 output of wf_v4.5 -> out; returns final/status.json rows."""
+def s5(backend, out, log=print, seeds=(0,), stage="s5"):
+    """Step 4 v5.0 frozen (ARMg) with the F3 switches on the n300 Step 3 output of wf_v4.5 -> out; returns final/status.json rows.
+    wf_v5.5 S5: seed 0 (stage "s5"); wf_v5.6 final_v56 n300: seeds 0-2 (stage "n300")."""
     out = Path(out)
-    if done(out, "s5"):
-        log("s5: done before, skipped")
+    if done(out, stage):
+        log(f"{stage}: done before, skipped")
         return B.read_json(out / "final" / "status.json")
     cfg = S4.with_switches(G48.config(G51.VARIANT), **S5_SWITCHES)
     with PL.use_corpus(N300_SET, B.read_json(N300 / "entities.json"), N300 / "a_prompts"):
-        S4.run(out, backend, inputs=("a_llama44",), sets=(N300_SET,), seeds=(0,), cfg=cfg, step3_dirs={"a_llama44": N300 / "step3" / "a_llama44"})
+        S4.run(out, backend, inputs=("a_llama44",), sets=(N300_SET,), seeds=tuple(seeds), cfg=cfg, step3_dirs={"a_llama44": N300 / "step3" / "a_llama44"})
     G51.assert_guided(out)
     st = B.read_json(out / "final" / "status.json")
-    mark(out, "s5", st)
+    mark(out, stage, st)
     return st
 
 
@@ -208,6 +211,7 @@ def main():
     root = Path(a.root) / "s4" / a.run
     if a.command == "cost":
         res = G51.cost_report(root)
+        res["unguided"] = G51.unguided_report(root)         # written to cost.json only: cost_report callers loop over its stages
         B.write_json(root / "cost.json", res)
         print(json.dumps(res, indent=1))
         return

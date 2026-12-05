@@ -7,6 +7,8 @@ The texts are plain prompt blocks: the Step 3 / Step 4 v4.3 prompt builders past
 "Worked example (other domain):". Answers are written in the v4.3 answer shapes (one name per cluster id; tables from pass 1).
 """
 
+import contextlib
+
 STEP3_EXAMPLE_1 = """\
 Clusters (entity R1, a car rental):
 - R1#0 values: [[Main Street branch]], [[airport desk]], [[north depot]]  (in: "I'll pick it up at the [[airport desk]]")
@@ -42,6 +44,20 @@ Keys (one table at a time):
 - customer: primary key licence_number
 - car: primary key plate_number
 - rental: new key rental_id; foreign keys licence_number -> customer, plate_number -> car"""
+
+ENABLED = True   # wf_v5.6 ablation: False = no worked examples in any Step 3 / Step 4 prompt (step3_v43.render_names, step4_v43._example); True = unchanged
+
+
+@contextlib.contextmanager
+def disabled(off=True):
+    """`with disabled():` builds the prompts without worked examples (restored on exit); disabled(False) changes nothing."""
+    global ENABLED
+    old, ENABLED = ENABLED, ENABLED and not off
+    try:
+        yield
+    finally:
+        ENABLED = old
+
 
 EXAMPLES = {"step3_1": STEP3_EXAMPLE_1, "step3_2": STEP3_EXAMPLE_2, "step4": STEP4_EXAMPLE}
 BANNED = ("hotel", "train", "restaurant", "taxi", "attraction")    # MultiWOZ domain words the examples must not use

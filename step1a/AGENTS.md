@@ -96,6 +96,7 @@ Timings on the laptop CPU for n50:
 
 ## Data links
 - `scripts/export_mentions.py` -> `results/graph_<split>50/{docs.jsonl, gold_values.csv, gold_attrs.txt, cache/}`, `<input>/{mentions,clusters,instances}.csv, vectors.npz` -> `scripts/graph_run.py` stages -> `<input>/{coverage.csv, graphs.pkl, stability.csv, nodes.csv, labels.csv, select/, schema/}`
+- wf_v5.6 `scripts/final_v56.py` (+ `tear_v56.py`, `dev50c_v56.py`; driver `../server/run_final.sh`) -> `results/wf_v56/{ours,ablation/{noex,loop1},n300,tear/results,dev50c}/` (`DONE_*` markers, `cost.json` with `unguided`) -> scorers (not yet written for the new roots; `d4_tear_v56.py --tear <set>=tear/results/conversation_<set>/te_tearstar_L3_s0.jsonl`). `examples_v43.ENABLED` (False = no worked examples in `step3_v43.render_names`, `step4_v43._example`) is read by every Step 3 / Step 4 prompt
 - `../chunking/results/S_n50/chunks/chroma_bge-m3.jsonl` -> `s1a/paths.py` `CHROMA_CHUNKS` -> `scripts/run.py`, `scripts/plug_in.py` (size 50/400)
 - `../tear/data/conversation/{pool,test}.jsonl`, `levels.json` -> `s1a/paths.py` `TEAR_DATA` -> `s1a/gold.py`, `s1a/units.py`, `scripts/run.py`
 - `scripts/run.py` -> `results/n50/{metrics.csv, summary.md, examples.md, attribute_purity.csv}`

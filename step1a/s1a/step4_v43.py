@@ -73,6 +73,8 @@ def example_part(*sections):
 
 
 def _example(*sections):
+    if not EX.ENABLED:       # wf_v5.6 --no-examples
+        return ""
     return _EXAMPLE_HEAD + example_part(*sections) + "\n"
 
 

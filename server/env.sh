@@ -12,3 +12,6 @@ BASE_PORT="${BASE_PORT:-8080}"
 CTX="${CTX:-32768}"
 # laptop test only: ENDPOINTS=http://localhost:1234 uses an already running server (LM Studio) and starts nothing;
 # FAKE=1 runs Step 3 / post / Step 4 with the fake model; TINY=1 runs only 2 probe prompts per check.
+# llama-server prompt cache per request (cache_prompt): off by default since wf_v5.6 (cache on changed answers: 16/20 identical probe answers on vs off).
+# on = send true, unset = send nothing (server default). With ENDPOINTS set (LM Studio, not tested with cache_prompt: false) the default is unset.
+CACHE="${CACHE:-$([ -n "${ENDPOINTS:-}" ] && echo unset || echo off)}"

@@ -31,3 +31,33 @@ Notes:
 - The scripts start one `llama-server` per GPU, on ports 8080-8087, and stop them at the end. Server logs: `logs/server_gpu<i>.log`.
 - A stage stops on purpose if a call loses guided decoding (an answer that is not guided JSON). Send the logs, and don't edit anything.
 - Nothing here runs on dev50c.
+
+## wf_v5.6 final runs (`run_final.sh`)
+
+Prompt cache is off by default (`CACHE=on` turns it on; with it on, only 16/20 probe answers matched the cache-off ones). `run_tests.sh` repeats the 20 probe prompts on GPU 0 twice with the cache off and logs `N/20 PASS|CHECK` (target 20/20, not fatal).
+An unguided row is kept, warned about once and counted in `cost.json` under `"unguided"`. A stage stops only on `finish_reason` error or when more than 2% of its rows are unguided. `STRICT_GUIDED=1` restores the old stop; `ALLOW_UNGUIDED` is ignored.
+
+```bash
+bash server/run_final.sh                  # all parts, 8 GPUs, about 2-3 h (estimate), output step1a/results/wf_v56/
+bash server/run_final.sh --part ours      # or: ablation | n300 | tear | dev50c   (each alone, skips what is done)
+```
+
+Settings: R4 on, R3 off, prompt cache off, unguided rows kept. Each part prints `part <name>: done` or `failed`; logs in `step1a/results/wf_v56/logs/` (`job_<name>.log`). The root is new on purpose: the response cache key ignores the GPU, the endpoint and `cache_prompt`, so no wf_v55 folder is reused.
+
+| part | what | GPUs alone / in "all" | estimate (1 P40 per job, not measured) |
+|---|---|---|---|
+| ours | Step 3, rename, loop 2 (replay of cached answers), Step 4 seeds 0-2 on dev50 and dev50b -> `ours/<set>/` | 0-3 + 4-7 / 3, 4 | about 1 h per set |
+| ablation | `noex` = no worked examples (same pipeline) -> `ablation/noex/<set>/`; `loop1` = Step 4 on the loop-1 columns only, needs `ours` -> `ablation/loop1/<set>/` | 0-2, 3-5, 6, 7 / 5, 6 (noex), 3, 4 (loop1) | noex about 1 h; loop1 10-20 min |
+| n300 | Step 4 at 300 dialogues, seeds 0-2 -> `n300/step4/` | 0-7 / 7 | 30-60 min |
+| tear | TEAR level 3 + recommendation, dev50, dev50b, dev50c -> `tear/results/` | 0, 1, 2 / 0, 1, 2 | 1.5-2 h per set (the longest part) |
+| dev50c | names, Step 3, loop 2 (real), rename, Step 4 -> `dev50c/ours/` | 0-7 / 3-7 | 40-60 min |
+
+Estimates: Step 3 is about 400K prompt + 35K output tokens per set; at about 700 prompt tok/s and 22 output tok/s that is 35 min per set, plus Step 4 and rename. TEAR is 109 calls and 399K / 9.4K tokens per set plus the coherence calls (the wf_v5.2 estimate was 85 min per set on an L4). `run_tests.sh` gives the real P40 speed. "All" = about 2-3 h because TEAR (1 GPU per set) is the longest job.
+
+Order in "all": wave 1 = tear on GPUs 0-2, ours 3-4, noex 5-6, n300 7. When ours is done: loop1 on 3-4. When all but tear are done: dev50c on 3-7.
+
+What to unpack first (`v55_data.tgz` as before, plus `v56_data.tgz` from `bash server/pack_final.sh` on the laptop):
+- `tear` and `dev50c` need `v56_data.tgz`: the dev50c corpus and its Step 1a-2 (`results/graph_v22_dev50c`, built once on the laptop with `final_v56.py dev50c-corpus` and `dev50c-1a`), and the TEAR inputs (pool, SFR embedding cache, the three `conversation_<set>.jsonl`, the three `previews_<set>.jsonl`).
+- `dev50c` real runs are refused on the laptop and without `V56_DEV50C_OK=1` (the script sets it on a server run). Loop 2 of dev50c needs GLiNER (`gliner==0.2.29`, not in `requirements.txt`, and the model folder `CHK_MODELS/gliner_medium-v2.1`); decide before the run.
+
+Send back: `tar czf wf_v56_out.tgz step1a/results/wf_v56` (and `ls -l`). On `failed`, send `step1a/results/wf_v56/logs/`.

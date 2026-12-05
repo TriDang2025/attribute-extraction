@@ -50,7 +50,8 @@ def test_guarded_counts_jobs_and_stops_before_the_limit(tmp_path):
 
 
 @pytest.mark.parametrize("row", [{"finish_reason": "error"}, {"guided_finish_reason": "error"}, {"guided": False}])
-def test_guarded_raises_on_lost_guided_decoding(tmp_path, row):
+def test_guarded_raises_on_lost_guided_decoding(tmp_path, row, monkeypatch):
+    monkeypatch.setenv("STRICT_GUIDED", "1")                 # wf_v5.6: without it an unguided row is kept and counted (test_guard_v56)
     with pytest.raises(G.GuidedError):
         G.Guarded(StubBackend(**row), 10).run(tmp_path, [{"job": "x"}])
     if row.get("guided") is False:

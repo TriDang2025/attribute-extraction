@@ -41,7 +41,7 @@ eps() { local s=""; for g in "$@"; do case ",$s," in *",${EP[$g]},"*) ;; *) s="$
 
 # v55 ARGS... : the runner with the model flags (stdout + stderr to run.log)
 v55() {
-  (cd "$REPO/step1a" && "$PY" scripts/gpu_v55.py "$@" --root "$OUT" --gguf "$GGUF" --gguf-sha "$GGUF_SHA" --cache-prompt "${CACHE:-unset}") 2>&1 | tee -a "$LOGS/run.log"
+  (cd "$REPO/step1a" && "$PY" scripts/gpu_v55.py "$@" --root "$OUT" --gguf "$GGUF" --gguf-sha "$GGUF_SHA" --cache-prompt "$CACHE") 2>&1 | tee -a "$LOGS/run.log"
   return "${PIPESTATUS[0]}"
 }
 
