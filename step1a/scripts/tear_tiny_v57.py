@@ -39,11 +39,12 @@ def main(argv=None):
     ap.add_argument("--out", type=Path, default=OUT)
     ap.add_argument("--previews", type=Path, default=TT.OUT / "previews_dev50_first5.jsonl")
     ap.add_argument("--score", action="store_true")
+    ap.add_argument("--max-tokens", type=int, default=1024, help="cap on every chat answer (a 1B model runs on without it); 0 = TEAR unchanged")
     a = ap.parse_args(argv)
     import eval.reproduce as R
     from s1a.openai_v55 import load_tokenizer
     R.HELD_OUT["conversation_dev50"] = {**R.HELD_OUT["conversation_dev50"], "previews": a.previews}
-    info = T.chain(R, "dev50", a.endpoint, a.out / "results", n=a.n, client_cls=TT.raw_client_class(load_tokenizer()),
+    info = T.chain(R, "dev50", a.endpoint, a.out / "results", n=a.n, client_cls=TT.raw_client_class(load_tokenizer(), cap=a.max_tokens or None),
                    scorer_cls=FakeScorer, model=a.model)
     print(info)
     if a.score:

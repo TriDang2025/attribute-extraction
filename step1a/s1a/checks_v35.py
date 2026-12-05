@@ -195,7 +195,9 @@ def _extra_key(r):
 
 def extras_table(rows):
     """Counts per variant x kind of distinct attributes (same entity, variant, kind and key counted once) from rows =
-    extras_by_level outputs with ent and variant columns. Columns: KINDS, total."""
+    extras_by_level outputs with ent and variant columns. Columns: KINDS, total. No rows (e.g. a TEAR run with no columns) -> empty table."""
+    if rows.empty:
+        return pd.DataFrame(columns=[*KINDS, "total"])
     keys = rows.assign(key=[_extra_key(r) for _, r in rows.iterrows()])
     distinct = keys.drop_duplicates(["variant", "ent", "kind", "key"])
     out = distinct.groupby(["variant", "kind"]).size().unstack(fill_value=0).reindex(columns=list(KINDS), fill_value=0)

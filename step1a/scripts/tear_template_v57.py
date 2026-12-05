@@ -39,8 +39,11 @@ class RawChatClient(OpenAICompatibleClient):
     """chat() through /completions with our own template (see module doc). `base_url` ends in /v1 like reproduce's --base-url."""
 
     tok = None   # set by make_raw_client_class
+    cap = None   # laptop tiny test only: upper limit on max_tokens (TEAR's extraction call sets none); None = TEAR unchanged
 
     def chat(self, system, user, temperature=None, top_p=None, max_tokens=None):
+        if self.cap:
+            max_tokens = min(max_tokens or self.cap, self.cap)
         payload = {"model": self.model, "prompt": raw_prompt(self.tok, system, user), "stream": False,
                    "temperature": self.temperature if temperature is None else temperature,
                    "top_p": self.top_p if top_p is None else top_p}
@@ -65,9 +68,9 @@ class RawChatClient(OpenAICompatibleClient):
         return content.strip()
 
 
-def raw_client_class(tok):
-    """RawChatClient bound to a tokenizer (reproduce._client calls OpenAICompatibleClient(base_url, model, ...))."""
-    return type("RawChatClientTok", (RawChatClient,), {"tok": tok})
+def raw_client_class(tok, cap=None):
+    """RawChatClient bound to a tokenizer (reproduce._client calls OpenAICompatibleClient(base_url, model, ...)); cap: tiny test only."""
+    return type("RawChatClientTok", (RawChatClient,), {"tok": tok, "cap": cap})
 
 
 def embedded_template(gguf=GGUF31):
