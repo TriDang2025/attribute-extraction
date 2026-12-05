@@ -44,6 +44,15 @@ def scores(run_dir, work):
             for dev in SETS for taxi in (False, True)}
 
 
+def _unguided_total(u):
+    """Sum of cost.json "unguided": a number, or nested {stage: {set: {rows, unguided, share}}} (wf_v5.6 gpu_v51.unguided_report)."""
+    if isinstance(u, dict):
+        if "unguided" in u and not isinstance(u["unguided"], dict):
+            return u["unguided"]
+        return sum(_unguided_total(v) for v in u.values())
+    return u or 0
+
+
 def cost(run_dir):
     """{calls, prompt_tokens, output_tokens, seconds, unguided, unguided_src} of a run (all stages and sets of cost.json)."""
     out = dict(calls=None, prompt_tokens=None, output_tokens=None, seconds=None, unguided=None, unguided_src="n/a")
@@ -55,7 +64,7 @@ def cost(run_dir):
             out[k] = round(sum(r.get(f, 0) for r in rows), 1)
         if "unguided" in c:
             u = c["unguided"]
-            out["unguided"], out["unguided_src"] = (sum(u.values()) if isinstance(u, dict) else u), "cost.json"
+            out["unguided"], out["unguided_src"] = _unguided_total(u), "cost.json"
     if out["unguided"] is None:
         folders = sorted({f.parent.parent for f in run_dir.glob("**/responses/*.jsonl")})
         out["unguided"] = sum(len(G50.unguided_rows(d)) for d in folders)
