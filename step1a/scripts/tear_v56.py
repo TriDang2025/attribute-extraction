@@ -10,9 +10,12 @@ scripts/d4_tear_v56.py --tear <set>=<te_tearstar_L3_s0.jsonl>.
 Inputs it needs per set (tear/data/, not in git; server/pack_final.sh packs them): conversation/{pool.jsonl, levels.json,
 embeddings_sfr-embedding-mistral-q4_k_m.json (cached for every pool text: no embedding server is started, a miss fails at once)},
 conversation_<set>.jsonl and conversation/previews_<set>.jsonl (BART surrogate previews: laptop, `python -m surrogate.predict`).
+Chat goes through OUR Llama-3.1 template on /completions (tear_template_v57.RawChatClient; checked 2026-12-05: the GGUF's embedded template as plain
+jinja adds 56 tokens per prompt, llama-server's own handling is not verifiable offline). TEAR_N=<k> limits every set to its first k texts (tiny test).
 Model: Llama-3.1-8B Q8_0 of the lab server (TEAR's own sampling: temperature 0.5, top_p 0.5, seed 0).
 """
 import functools
+import os
 import sys
 from pathlib import Path
 
@@ -48,20 +51,32 @@ def count(path):
     return len([x for x in p.read_text(encoding="utf-8").splitlines() if x.strip()]) if p.exists() else 0
 
 
-def chain(R, set_name, endpoint, results, n=N, log=print):
-    """The five steps for one set through reproduce.main (so its argument parsing, resume rules and file names stay the paper code's)."""
+def chain(R, set_name, endpoint, results, n=N, log=print, client_cls=None, scorer_cls=None, stop_after=None, model=None):
+    """The five steps for one set through reproduce.main (so its argument parsing, resume rules and file names stay the paper code's).
+    client_cls (wf_v5.7 M3): replaces reproduce's OpenAICompatibleClient, e.g. tear_template_v57.raw_client_class(tok) = chat through our own
+    Llama-3.1 template on /completions (the llama-server built-in template can differ). scorer_cls replaces the coherence scorer (tests, tiny run).
+    model: the model name sent to the server (LM Studio needs its model key; llama-server ignores it).
+    stop_after: a step name ("te", "discover", ...) after which the chain returns."""
     import tear_reproduction.coherence as COH
     key = f"conversation_{set_name}"
     R.RESULTS = Path(results)
     common = ["--dataset", key, "--level", LEVEL, "--base-url", endpoint.rstrip("/") + "/v1", "--embedding-url", DEAD_EMBEDDING_URL]
+    if model:
+        common += ["--model", model]
     out = R.RESULTS / key
-    orig = COH.CoherenceScorer
-    COH.CoherenceScorer = functools.partial(orig, base_url=endpoint.rstrip("/"))      # reproduce.cmd_coherence builds CoherenceScorer()
+    orig, orig_client = COH.CoherenceScorer, getattr(R, "OpenAICompatibleClient", None)
+    COH.CoherenceScorer = scorer_cls or functools.partial(orig, base_url=endpoint.rstrip("/"))      # reproduce.cmd_coherence builds CoherenceScorer()
+    if client_cls is not None:
+        R.OpenAICompatibleClient = client_cls                  # reproduce._client builds it for te / discover / integrate / tearstar
     try:
         log(f"tear {set_name}: te")
         R.main(["te", *common, "--methods", "tear", "--seeds", str(SEED), "--n", str(n)])
+        if stop_after == "te":
+            return {"stopped_after": "te"}
         log(f"tear {set_name}: discover")
         R.main(["discover", *common, "--seed", str(SEED), "--n", str(n)])
+        if stop_after == "discover":
+            return {"stopped_after": "discover"}
         if (out / f"coh_L{LEVEL}_s{SEED}.json").exists():
             log(f"tear {set_name}: coherence done before, skipped")
         else:
@@ -80,6 +95,8 @@ def chain(R, set_name, endpoint, results, n=N, log=print):
             R.main(["tearstar", *common, "--seed", str(SEED), "--n", str(n)])
     finally:
         COH.CoherenceScorer = orig
+        if client_cls is not None:
+            R.OpenAICompatibleClient = orig_client
     return {"te_tearstar": str(out / star.name), "rows": count(out / star.name)}
 
 
@@ -94,7 +111,11 @@ def run(a, sets, root):
     if "dev50c" in sets:
         import dev50c_v56
         dev50c_v56.guard(a.fake, a.endpoints)
+    from tear_template_v57 import raw_client_class
+    from s1a.openai_v55 import load_tokenizer
     endpoint = a.endpoints.split(",")[0]
+    n = int(os.environ.get("TEAR_N", N))
+    client_cls = raw_client_class(load_tokenizer())
     for s in sets:
         if s not in TEAR_SETS:
             raise SystemExit(f"tear sets: {TEAR_SETS}")
@@ -105,8 +126,9 @@ def run(a, sets, root):
         if G55.done(folder, "tear"):
             print(f"tear {s}: done before, skipped")
             continue
-        info = chain(R, s, endpoint, Path(root) / "tear" / "results")
-        G55.mark(folder, "tear", info)
+        info = chain(R, s, endpoint, Path(root) / "tear" / "results", n=n, client_cls=client_cls, model=a.model)
+        if n == N:                                        # a TEAR_N tiny run never marks the part done
+            G55.mark(folder, "tear", info)
 
 
 def dev50c_ids(pool):
